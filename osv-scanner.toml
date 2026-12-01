@@ -1,0 +1,17 @@
+# OSV-Scanner istisnaları (A03, NFR-02). Her istisna gerekçeli ve süreli; süresi dolunca tarama
+# yeniden kırmızı olur ve yeniden değerlendirilir. Canlıda çalışan paketler için istisna yazılmaz.
+
+# Yalnızca testler: testcontainers → archiver → archiver-utils → glob@10. Düzeltme yalnızca glob 13'te;
+# testcontainers 12 de archiver 7 / glob 10 kullanıyor. Açık, AbortSignal ile kesilen taramanın arka
+# planda sürmesi (yalnızca erişilebilirlik, düşük); testlerde glob yalnızca bizim dosyalarımızı paketler.
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-01
+reason = "Yalnızca test bağımlılığı (testcontainers → archiver → glob@10); düzeltme glob 13'te, üst paket desteklemiyor; saldırgan kontrollü girdi yok."
+
+# Yalnızca testler: aynı zincirde minimatch@5/9 (readdir-glob, glob@10). Düzeltme minimatch 11'de.
+# Açık, saldırgan kontrollü desenle DoS; testlerde desenleri biz veriyoruz.
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-01
+reason = "Yalnızca test bağımlılığı (testcontainers → archiver → minimatch); düzeltme minimatch 11'de, üst paket desteklemiyor; desenler saldırgan kontrollü değil."

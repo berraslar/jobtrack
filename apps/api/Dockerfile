@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Derleme: tüm workspace kurulur, API ve shared derlenir, yalnızca üretim bağımlılıkları ayrılır.
-FROM node:24-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS build
+FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS build
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /repo
@@ -16,7 +16,7 @@ RUN pnpm --filter @jobtrack/api... build \
  && pnpm --filter @jobtrack/api deploy --prod --legacy /out
 
 # Çalıştırma: distroless, kabuk yok, root olmayan kullanıcı (A02, A03).
-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:c1326ce1aad4b976dce3a3da8b7eb5c8328e635e312309a7a0e5319d1470be0d
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:675c532423b908f9e56f9d60a4e62309b63cd2a3175acb90a46b96f7ee68e121
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /out/package.json ./

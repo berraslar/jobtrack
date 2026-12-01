@@ -86,6 +86,8 @@ interface Stage<T> {
   schema: object;
   validator: ZodType<T>;
   thinkingLevel: 'low' | 'medium' | 'high';
+  /** Tek isteğin zaman aşımı: analiz ~7 sn, uyarlama ~25 sn sürer (2026-12-01 ölçümü). */
+  timeoutMs: number;
 }
 
 const tokens = (value: number | undefined) =>
@@ -136,6 +138,7 @@ export class GeminiProvider implements CvTailorProvider {
         schema: ANALYZE_SCHEMA,
         validator: jobAnalysisSchema,
         thinkingLevel: 'low',
+        timeoutMs: 25_000,
       },
       onUsage,
     );
@@ -150,6 +153,7 @@ export class GeminiProvider implements CvTailorProvider {
         schema: TAILOR_SCHEMA,
         validator: tailorOutputSchema,
         thinkingLevel: 'medium',
+        timeoutMs: 60_000,
       },
       onUsage,
     );
@@ -193,7 +197,9 @@ export class GeminiProvider implements CvTailorProvider {
           headers: { 'content-type': 'application/json', 'x-goog-api-key': this.options.apiKey },
           body,
           redirect: 'error',
-          signal: AbortSignal.timeout(Math.min(this.options.requestTimeoutMs ?? 60_000, remaining)),
+          signal: AbortSignal.timeout(
+            Math.min(this.options.requestTimeoutMs ?? stage.timeoutMs, remaining),
+          ),
         });
       } catch {
         // Zaman aşımı ya da ağ hatası: yedek model varsa ona geçilir.

@@ -310,7 +310,8 @@ export class CvTailorService {
           .map((e) => e.company)
           .filter((company): company is string => Boolean(company)),
       }),
-      ...checkSkills([...restoreAll(output.beceriler), ...matchedSkills], masterCv),
+      // Eşleşen beceriler ilanın ifadesiyle yazılır; yalnızca CV'nin beceri listesi denetlenir.
+      ...checkSkills(restoreAll(output.beceriler), masterCv),
     ];
     const last = usages.at(-1);
 

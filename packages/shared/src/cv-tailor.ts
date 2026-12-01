@@ -54,7 +54,8 @@ export type JobDescriptionUpdate = z.infer<typeof jobDescriptionUpdateSchema>;
 
 export const TAILOR_LIMITS = {
   missingKeywords: 30,
-  keyword: 60,
+  // İlan gereksinimleri cümle olabilir ("… bölümlerden mezun ya da son sınıf öğrencisi").
+  keyword: 120,
   changes: 20,
   change: 300,
   extraMaskTerms: 20,

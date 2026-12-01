@@ -69,6 +69,21 @@ describe('uyarlanmış CV birleştirme (FR-24)', () => {
     expect(tr).toContain('## Beceriler\nReact, SQL');
     expect(tr).not.toContain('## Projeler');
     expect(renderTailoredSections(OUTPUT, 'en')).toContain('## Experience');
+    const nested = renderTailoredSections(
+      {
+        ...OUTPUT,
+        deneyim: [
+          {
+            baslik: 'Stajyer',
+            sirket: 'Acme A.Ş.',
+            tarih: 'Temmuz 2025 - Eylül 2025 (2 ay)',
+            maddeler: [],
+          },
+        ],
+      },
+      'tr',
+    );
+    expect(nested).toContain('### Stajyer — Acme A.Ş. · Temmuz 2025 - Eylül 2025 (2 ay)\n');
   });
 
   it('sonuç: başlık, modelin bölümleri, aynen kalan bölümler; eski özet ve beceriler tekrar etmez', () => {

@@ -55,7 +55,7 @@ K. "degisiklikler": up to 10 short sentences describing what you reordered, reph
 
 Hard rules (never break them):
 1. Never invent experience, skills, tools, employers, titles, dates, durations, numbers, certifications or achievements. Everything you write must already be stated in the CV. A skill in "beceriler" or "eslesen_beceriler" must appear in the CV.
-2. You may only reorder, rephrase, highlight and shorten. Rephrasing must not change meaning: never inflate scope, seniority or ownership (do not turn "helped with" or "yardımcı oldum" into "led" or "yönettim").
+2. You may only reorder, rephrase, highlight and shorten. Rephrasing must not change meaning: never inflate scope, seniority or ownership (do not turn "helped with" or "yardımcı oldum" into "led" or "yönettim"), and never add an impact, purpose or quality the CV does not state (no "improving reliability", "kod kalitesini artıran", "tam kapsamlı", "end-to-end"). Do not give the candidate a job title they do not hold (for example, do not call a student a "Junior Full Stack Developer" in the summary).
 3. Copy every date, date range, internship duration and company name character for character.
 4. Placeholders such as [[AD_1]], [[EPOSTA_1]], [[TELEFON_1]], [[ADRES_1]], [[BAGLANTI_1]] and [[OZEL_1]] stand for personal data. Keep each one exactly as written where used; never invent new placeholders or guess what they contain.
 5. Write every text field in the output language given in the request, translating the CV's content faithfully if the CV is in another language; proper nouns, tool names, company names and dates stay as in the CV.

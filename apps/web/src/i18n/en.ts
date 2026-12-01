@@ -581,6 +581,7 @@ export const en: Messages = {
         date: 'Date',
         duration: 'Duration',
         company: 'Company',
+        skill: 'Skill',
         placeholder: 'Unknown placeholder',
       },
       diff: 'Difference between the master CV and the tailored CV',

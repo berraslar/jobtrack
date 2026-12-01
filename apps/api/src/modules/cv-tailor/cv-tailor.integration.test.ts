@@ -362,27 +362,48 @@ ayse.yilmaz@example.com · +90 532 123 45 67 · Moda Cad. No: 12
     }
     expect(sent?.maskedCv).toContain('Örnek Analitik A.Ş. (03/2021 – Halen, 3 yıl)');
     expect(sent?.companyName).toBe('Acme');
-    // Tek sayfa varsayılan olarak istenir; istemci kapatabilir.
-    expect(sent?.onePage).toBe(true);
-    const longer = await agent.request('POST', `/api/applications/${id}/tailor`, {
+    // 2. aşamaya ilan metni değil, 1. aşamanın analizi gider.
+    expect(fake.analyzeCalls.at(-1)?.jobDescription).toContain('Airflow');
+    expect(sent?.analysis.requiredSkills).toEqual(expect.arrayContaining(['SQL', 'Airflow']));
+    // Tek sayfa varsayılan olarak kapalıdır; istemci açabilir.
+    expect(sent?.lengthBudget).toBeUndefined();
+    const shorter = await agent.request('POST', `/api/applications/${id}/tailor`, {
       consent: true,
-      onePage: false,
+      onePage: true,
     });
-    expect(longer.statusCode).toBe(200);
-    expect(fake.calls.at(-1)?.onePage).toBe(false);
+    expect(shorter.statusCode).toBe(200);
+    expect(fake.calls.at(-1)?.lengthBudget).toBeGreaterThanOrEqual(800);
 
     const draft = res.json<TailorDraft>();
-    expect(draft.tailoredMarkdown).toBe(PROFILE_MASTER.trim());
+    // Markdown'ı sunucu kurar: ad ve iletişim Ana CV'den aynen, bölümler modelden.
+    expect(draft.tailoredMarkdown).toBe(
+      [
+        '# Ayşe Yılmaz',
+        'ayse.yilmaz@example.com · +90 532 123 45 67 · Moda Cad. No: 12',
+        '',
+        '## Özet',
+        'Sahte sağlayıcı özeti.',
+        '',
+        '## Deneyim',
+        '### Veri Bilimci — Örnek Analitik A.Ş. (03/2021 – Halen, 3 yıl)',
+        '- Python ile talep tahmini',
+        '',
+        '## Beceriler',
+        'Python, Veri, Bilimci',
+      ].join('\n'),
+    );
     expect(draft.maskedCount).toBeGreaterThanOrEqual(4);
     expect(draft.warnings).toEqual([]);
     expect(draft.missingKeywords).toEqual(expect.arrayContaining(['SQL', 'Airflow']));
-    expect(draft.model).toBe('fake:deterministic');
+    expect(draft.matchedSkills).toEqual(expect.arrayContaining(['Python']));
+    expect(draft.matchExplanation).toBe('Sahte sağlayıcı açıklaması.');
+    expect(draft).toMatchObject({ model: 'fake:deterministic', fallback: false, language: 'tr' });
 
     const list = await agent.request('GET', `/api/applications/${id}/tailored-cvs`);
     expect(list.json<{ tailoredCvs: unknown[] }>().tailoredCvs).toEqual([]);
   });
 
-  it('Ana CV’de olmayan şirket, tarih ve süreyi uyarı olarak döner', async () => {
+  it('Ana CV’de olmayan şirket, tarih, süre ve beceriyi uyarı olarak döner', async () => {
     const { agent, id } = await ready('Python [[UYDUR]]');
     const res = await agent.request('POST', `/api/applications/${id}/tailor`, { consent: true });
     const texts = res.json<TailorDraft>().warnings.map((w) => `${w.kind}:${w.text}`);
@@ -392,6 +413,7 @@ ayse.yilmaz@example.com · +90 532 123 45 67 · Moda Cad. No: 12
         'date:2015',
         'date:2017',
         'duration:2 yıl',
+        'skill:Kubernetes',
       ]),
     );
   });
@@ -411,12 +433,12 @@ ayse.yilmaz@example.com · +90 532 123 45 67 · Moda Cad. No: 12
   it('A kullanıcısı B’nin başvurusunu uyarlatamaz (404) ve hiçbir şey gönderilmez', async () => {
     const a = await ready();
     const b = await ready();
-    const before = fake.calls.length;
+    const before = fake.calls.length + fake.analyzeCalls.length;
     const res = await a.agent.request('POST', `/api/applications/${b.id}/tailor`, {
       consent: true,
     });
     expect(res.statusCode).toBe(404);
-    expect(fake.calls.length).toBe(before);
+    expect(fake.calls.length + fake.analyzeCalls.length).toBe(before);
   });
 
   it('kullanıcı başına dakikada 5 uyarlama isteğiyle sınırlıdır', async () => {

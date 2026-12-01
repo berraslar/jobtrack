@@ -33,6 +33,10 @@ function routes(aiEnabled: boolean) {
         warnings: [{ kind: 'company', text: 'Hayali Holding A.Ş.' }],
         maskedCount: 3,
         model: 'gemini:gemini-3.8-flash',
+        matchExplanation: 'Python ve SQL var; Airflow eksik.',
+        matchedSkills: ['Python', 'SQL'],
+        fallback: false,
+        language: 'tr',
       }),
     [`POST /api/applications/${APP.id}/tailored-cvs`]: () =>
       Response.json(
@@ -76,7 +80,7 @@ describe('CV Düzenle (FR-24)', () => {
     expect(body(calls.find((c) => c.key.endsWith('/tailor')))).toEqual({
       consent: true,
       extraMaskTerms: ['Moda Cad. No: 12'],
-      onePage: true,
+      onePage: false,
     });
 
     const diff = screen.getByRole('region', { name: 'Ana CV ile uyarlanmış CV arasındaki fark' });

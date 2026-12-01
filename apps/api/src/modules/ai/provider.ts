@@ -1,24 +1,46 @@
-import type { TailorResult } from '@jobtrack/shared';
+import type { JobAnalysis, TailorOutput } from '@jobtrack/shared';
 import { AppError } from '../../lib/errors.js';
 
 // ADR-0010: yapay zekâ sağlayıcısı bir arayüzün arkasındadır. Gemini bugünkü uygulamadır; Ollama
 // gibi yerel bir sağlayıcı aynı arayüzle eklenir ve veri sunucudan çıkmaz.
+// FR-24: uyarlama iki aşamalıdır: önce ilan analiz edilir, sonra CV bu analize göre uyarlanır.
 
-/** Sağlayıcıya giden girdi. Ana CV burada zaten maskelenmiştir. */
-export interface TailorInput {
-  maskedCv: string;
+/** 1. aşama girdisi: yalnızca ilan. */
+export interface AnalyzeInput {
   jobDescription: string;
   positionTitle: string;
   companyName: string;
-  /** Çıktı tek A4 sayfaya sığmalı (ONE_PAGE_RULES). */
-  onePage?: boolean;
 }
 
+/** 2. aşama girdisi. Ana CV burada zaten maskelenmiştir; ilan metni değil analizi gider. */
+export interface TailorInput {
+  maskedCv: string;
+  analysis: JobAnalysis;
+  positionTitle: string;
+  companyName: string;
+  /** Tek sayfa istenmişse modelin yazacağı bölümlerin karakter bütçesi (ONE_PAGE_RULES). */
+  lengthBudget?: number;
+}
+
+/** FR-26: her model çağrısının token kullanımı; yanıt geçersiz olsa da raporlanır. */
+export interface CallUsage {
+  stage: 'analyze' | 'tailor';
+  /** Yanıtı gerçekten üreten model (örn. "gemini:gemini-4-hydrogen"). */
+  model: string;
+  /** Ana model yanıt vermediği için yedek model kullanıldı. */
+  fallback: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  thinkingTokens: number;
+}
+
+export type UsageSink = (usage: CallUsage) => void;
+
 export interface CvTailorProvider {
-  /** Kayıtta ve arayüzde gösterilen model adı (örn. "gemini:gemini-3.8-flash"). */
+  /** Arayüzde gösterilen ana model adı (örn. "gemini:gemini-4-hydrogen"). */
   readonly model: string;
-  /** `model`: yedek modele geçildiyse yanıtı gerçekten üreten model (yoksa `model` alanı). */
-  tailor(input: TailorInput): Promise<TailorResult & { model?: string }>;
+  analyze(input: AnalyzeInput, onUsage: UsageSink): Promise<JobAnalysis>;
+  tailor(input: TailorInput, onUsage: UsageSink): Promise<TailorOutput>;
 }
 
 // Kullanıcıya gösterilen hatalar: iç ayrıntı içermez (A10).

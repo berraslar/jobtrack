@@ -10,11 +10,18 @@ import { withUserTx, type Db } from '../../db/client.js';
 import { AttemptLimiter } from '../../lib/attempt-limiter.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import { assertPdf } from '../../lib/pdf.js';
-import { checkFabrication } from '../ai/fabrication.js';
+import { checkFabrication, checkSkills } from '../ai/fabrication.js';
 import { maskPii, restorePii } from '../ai/masking.js';
-import { aiDisabled, type CvTailorProvider } from '../ai/provider.js';
+import { ONE_PAGE_CV_CHARS } from '../ai/prompt.js';
+import { aiDisabled, type CallUsage, type CvTailorProvider } from '../ai/provider.js';
 import { disabledExtractor, unreadable, type TextExtractor } from '../profile/cv-parser-client.js';
 import { getProfile } from '../profile/profile.repository.js';
+import {
+  assembleCv,
+  remainingBudget,
+  renderTailoredSections,
+  splitMasterCv,
+} from './assemble-cv.js';
 import { cvTextToMarkdown } from './cv-to-markdown.js';
 import * as repo from './cv-tailor.repository.js';
 
@@ -112,15 +119,17 @@ export class CvTailorService {
   }
 
   /**
-   * İlana göre uyarlama taslağı üretir; veritabanına yazmaz (ADR-0010). Ana CV maskelenip
-   * sağlayıcıya gider, yanıt şemadan geçer, kişisel bilgiler geri yerleştirilir ve çıktı uydurma
-   * denetiminden geçer. Onay (consent) rotada doğrulanır.
+   * FR-24: iki aşamalı uyarlama taslağı üretir; veritabanına yazmaz (ADR-0010). Önce ilan analiz
+   * edilir, sonra maskelenmiş Ana CV bu analize göre uyarlanır. Model yalnızca özet, deneyim,
+   * projeler ve becerileri yazar; Markdown'ı sunucu kurar, ad, iletişim ve eğitim Ana CV'den aynen
+   * gelir. Kişisel bilgiler geri yerleştirilir ve çıktı uydurma denetiminden geçer. Onay (consent)
+   * rotada doğrulanır.
    */
   async tailor(
     userId: string,
     applicationId: string,
     extraMaskTerms: string[],
-    onePage = true,
+    onePage = false,
   ): Promise<TailorDraft> {
     const ai = this.deps.ai;
     if (!ai) throw aiDisabled();
@@ -146,35 +155,57 @@ export class CvTailorService {
       links: [profile?.website, profile?.linkedin, profile?.github],
       extraTerms: extraMaskTerms,
     });
+    const sections = splitMasterCv(master.markdown);
 
-    const result = await ai.tailor({
-      maskedCv: masked,
-      jobDescription: context.jobDescription,
-      positionTitle: context.positionTitle,
-      companyName: context.companyName,
-      onePage,
-    });
+    const usages: CallUsage[] = [];
+    const onUsage = (usage: CallUsage) => usages.push(usage);
+    const analysis = await ai.analyze(
+      {
+        jobDescription: context.jobDescription,
+        positionTitle: context.positionTitle,
+        companyName: context.companyName,
+      },
+      onUsage,
+    );
+    const output = await ai.tailor(
+      {
+        maskedCv: masked,
+        analysis,
+        positionTitle: context.positionTitle,
+        companyName: context.companyName,
+        ...(onePage ? { lengthBudget: remainingBudget(sections, ONE_PAGE_CV_CHARS) } : {}),
+      },
+      onUsage,
+    );
 
-    const restored = restorePii(result.tailoredMarkdown, mapping);
-    const restoreAll = (items: string[]) => items.map((item) => restorePii(item, mapping).text);
+    const restore = (text: string) => restorePii(text, mapping).text;
+    const restoreAll = (items: string[]) => items.map(restore);
+    const tailored = restorePii(renderTailoredSections(output, analysis.language), mapping);
+    const matchedSkills = restoreAll(output.eslesen_beceriler);
     const warnings = [
-      ...restored.unknownPlaceholders.map((text) => ({ kind: 'placeholder' as const, text })),
-      ...checkFabrication(restored.text, {
+      ...tailored.unknownPlaceholders.map((text) => ({ kind: 'placeholder' as const, text })),
+      ...checkFabrication(tailored.text, {
         masterCv: master.markdown,
         knownCompanies: (profile?.experience ?? [])
           .map((e) => e.company)
           .filter((company): company is string => Boolean(company)),
       }),
+      ...checkSkills([...restoreAll(output.beceriler), ...matchedSkills], master.markdown),
     ];
+    const last = usages.at(-1);
 
     return {
-      tailoredMarkdown: restored.text,
-      matchScore: result.matchScore,
-      missingKeywords: restoreAll(result.missingKeywords),
-      changes: restoreAll(result.changes),
+      tailoredMarkdown: assembleCv(sections, tailored.text),
+      matchScore: output.uyum_puani,
+      matchExplanation: restore(output.uyum_aciklamasi),
+      matchedSkills,
+      missingKeywords: restoreAll(output.eksik_beceriler),
+      changes: restoreAll(output.degisiklikler),
       warnings,
       maskedCount: mapping.size,
-      model: result.model ?? ai.model,
+      model: last?.model ?? ai.model,
+      fallback: usages.some((u) => u.fallback),
+      language: analysis.language,
     };
   }
 

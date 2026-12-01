@@ -441,16 +441,16 @@ ayse.yilmaz@example.com · +90 532 123 45 67 · Moda Cad. No: 12
     expect(fake.calls.length + fake.analyzeCalls.length).toBe(before);
   });
 
-  it('kullanıcı başına dakikada 5 uyarlama isteğiyle sınırlıdır', async () => {
+  it('kullanıcı başına dakikada 2 uyarlama isteğiyle sınırlıdır (FR-25)', async () => {
     const { agent, id } = await ready();
     const codes: number[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       codes.push(
         (await agent.request('POST', `/api/applications/${id}/tailor`, { consent: true }))
           .statusCode,
       );
     }
-    expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
+    expect(codes).toEqual([200, 200, 429]);
   });
 
   it('sürüm kaydedilir, listelenir, düzenlenir ve silinir; dışa aktarıma girer', async () => {

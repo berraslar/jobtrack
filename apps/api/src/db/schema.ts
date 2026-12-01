@@ -13,6 +13,7 @@ import {
   date,
   integer,
   jsonb,
+  numeric,
   pgTable,
   smallint,
   text,
@@ -37,6 +38,10 @@ export const users = pgTable('users', {
   emailVerifiedAt: timestamptz('email_verified_at'),
   // Varsayılan veritabanındadır (14 gün); ekleme sırasında verilmesi gerekmez.
   followUpDays: integer('follow_up_days').notNull().default(14),
+  // FR-25: yalnızca veritabanından değiştirilir; varsayılan veritabanındadır.
+  plan: text('plan', { enum: ['free', 'premium'] })
+    .notNull()
+    .default('free'),
   createdAt: timestamptz('created_at').notNull(),
   updatedAt: timestamptz('updated_at').notNull(),
 });
@@ -235,4 +240,29 @@ export const tailoredCvs = pgTable('tailored_cvs', {
   model: text('model'),
   createdAt: timestamptz('created_at').notNull(),
   updatedAt: timestamptz('updated_at').notNull(),
+});
+
+// FR-25: uyarlama istekleri (aylık kota).
+export const aiTailorings = pgTable('ai_tailorings', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  status: text('status', { enum: ['pending', 'succeeded', 'failed'] })
+    .notNull()
+    .default('pending'),
+  createdAt: timestamptz('created_at').notNull(),
+});
+
+// FR-26: model çağrılarının token kullanımı ve tahmini maliyeti.
+export const aiCalls = pgTable('ai_calls', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  tailoringId: uuid('tailoring_id').notNull(),
+  stage: text('stage', { enum: ['analyze', 'tailor'] }).notNull(),
+  model: text('model').notNull(),
+  fallback: boolean('fallback').notNull(),
+  inputTokens: integer('input_tokens').notNull(),
+  outputTokens: integer('output_tokens').notNull(),
+  thinkingTokens: integer('thinking_tokens').notNull(),
+  costUsd: numeric('cost_usd', { precision: 12, scale: 6 }),
+  createdAt: timestamptz('created_at').notNull(),
 });

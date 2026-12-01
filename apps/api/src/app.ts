@@ -25,6 +25,8 @@ import {
   tailoredCvRoutes,
 } from './modules/cv-tailor/cv-tailor.routes.js';
 import { CvTailorService } from './modules/cv-tailor/cv-tailor.service.js';
+import { adminRoutes } from './modules/admin/admin.routes.js';
+import { AdminService } from './modules/admin/admin.service.js';
 import { createAiProvider, type CvTailorProvider } from './modules/ai/index.js';
 import { cvVersionRoutes } from './modules/cv-versions/cv-versions.routes.js';
 import { CvVersionService } from './modules/cv-versions/cv-versions.service.js';
@@ -123,6 +125,7 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
     });
   const authService = new AuthService({
     db: deps.db,
+    adminEmails: config.ADMIN_EMAILS,
     keys: {
       csrf: deriveKey(config.APP_SECRET, 'jobtrack/csrf'),
       ipHash: deriveKey(config.APP_SECRET, 'jobtrack/ip-hash'),
@@ -159,6 +162,12 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
     db: deps.db,
     ai: aiProvider,
     extractText,
+    monthlyLimits: { free: config.FREE_MONTHLY_LIMIT, premium: config.PREMIUM_MONTHLY_LIMIT },
+    ...(deps.now ? { now: deps.now } : {}),
+  });
+  const adminService = new AdminService({
+    db: deps.db,
+    adminEmails: config.ADMIN_EMAILS,
     ...(deps.now ? { now: deps.now } : {}),
   });
   const statsService = new StatsService(deps.db, config.APP_TIMEZONE, deps.now);
@@ -268,6 +277,7 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
         logKey: deriveKey(config.APP_SECRET, 'jobtrack/log-subject'),
       });
       await api.register(vitalsRoutes, { prefix: '/vitals' });
+      await api.register(adminRoutes, { prefix: '/admin', service: adminService });
     },
     { prefix: '/api' },
   );

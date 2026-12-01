@@ -82,6 +82,8 @@ export const meResponseSchema = z.strictObject({
   mfaEnabled: z.boolean(),
   locale: localeSchema,
   csrfToken: z.string(),
+  /** FR-26: yönetici sayfasının bağlantısı yalnızca yöneticiye gösterilir; yetki sunucudadır. */
+  isAdmin: z.boolean(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

@@ -1,10 +1,11 @@
 import type { JobAnalysis, TailorOutput } from '@jobtrack/shared';
-import type {
-  AnalyzeInput,
-  CallUsage,
-  CvTailorProvider,
-  TailorInput,
-  UsageSink,
+import {
+  aiInvalidResponse,
+  type AnalyzeInput,
+  type CallUsage,
+  type CvTailorProvider,
+  type TailorInput,
+  type UsageSink,
 } from './provider.js';
 
 const MODEL = 'fake:deterministic';
@@ -12,17 +13,20 @@ const MODEL = 'fake:deterministic';
 /**
  * Testler için deterministik sağlayıcı (ADR-0010). Veri sunucudan çıkmaz; yalnızca NODE_ENV=test
  * iken seçilebilir. İlan metni `[[UYDUR]]` içerirse çıktıya Ana CV'de olmayan bir deneyim ve beceri
- * ekler (uydurma denetimini uçtan uca sınamak için).
+ * ekler (uydurma denetimini uçtan uca sınamak için); `[[HATA]]` içerirse kullanımı raporlayıp geçersiz
+ * yanıt hatası verir (başarısız uyarlamanın kotadan düşmediğini sınamak için).
  */
 export class FakeProvider implements CvTailorProvider {
-  readonly model = MODEL;
   readonly analyzeCalls: AnalyzeInput[] = [];
   readonly calls: TailorInput[] = [];
+
+  /** `model`: kullanımda raporlanan model; fiyatı bilinen bir ad maliyet hesabını sınar (FR-26). */
+  constructor(readonly model: string = MODEL) {}
 
   private usage(stage: CallUsage['stage'], text: string): CallUsage {
     return {
       stage,
-      model: MODEL,
+      model: this.model,
       fallback: false,
       inputTokens: Math.ceil(text.length / 4),
       outputTokens: 100,
@@ -33,6 +37,7 @@ export class FakeProvider implements CvTailorProvider {
   analyze(input: AnalyzeInput, onUsage: UsageSink): Promise<JobAnalysis> {
     this.analyzeCalls.push(input);
     onUsage(this.usage('analyze', input.jobDescription));
+    if (input.jobDescription.includes('[[HATA]]')) return Promise.reject(aiInvalidResponse());
     const skills = [
       ...new Set(
         input.jobDescription

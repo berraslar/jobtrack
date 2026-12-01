@@ -83,8 +83,12 @@ Notlar:
 ```bash
 AI_PROVIDER=gemini
 GEMINI_API_KEY=buraya-anahtar
-# İsteğe bağlı; varsayılan 2026-10-14'te doğrulanan ücretsiz Flash modeli:
-GEMINI_MODEL=gemini-3.8-flash
+# İsteğe bağlı; varsayılan, ücretsiz katmanda erişilebilen en güçlü model (2026-12-01):
+GEMINI_MODEL=gemini-4-hydrogen
+# FR-25: aylık uyarlama hakkı; FR-26: yönetici sayfasına (/yonetim) girebilecek e-postalar
+FREE_MONTHLY_LIMIT=3
+PREMIUM_MONTHLY_LIMIT=50
+ADMIN_EMAILS=siz@example.com
 ```
 
 ```bash
@@ -92,6 +96,17 @@ docker compose up -d api
 ```
 
 Anahtar yalnızca API konteynerinde durur; tarayıcıya hiçbir yanıtla gitmez ve loglanmaz. Google bir modeli kapatırsa uygulama "model bulunamadı" der; [modeller sayfasından](https://ai.google.dev/gemini-api/docs/models) güncel bir Flash modelini `GEMINI_MODEL` olarak yazın. Kapatmak için `AI_PROVIDER=` satırını boşaltın.
+
+**Ücretli katmana geçiş:** Google AI Studio'da projeye faturalandırma ekleyip yeni (ya da aynı) anahtarı `GEMINI_API_KEY` olarak yazmak yeterlidir; kodda değişiklik gerekmez. Ücretli katmanda Pro sınıfı bir model de seçilebilir (`GEMINI_MODEL=gemini-3.1-pro-preview`); fiyatı `apps/api/src/modules/ai/pricing.ts` tablosundadır, maliyet tahmini kendiliğinden doğru hesaplanır.
+
+**Kullanıcıyı premium yapmak (FR-25):** ödeme entegrasyonu yoktur; plan yalnızca veritabanından değişir:
+
+```bash
+docker compose exec db psql -U jobtrack_admin -d jobtrack \
+  -c "UPDATE users SET plan = 'premium' WHERE email = 'kullanici@example.com'"
+```
+
+**Yönetici sayfası (FR-26):** `ADMIN_EMAILS` listesindeki, e-postası doğrulanmış ve iki adımlı doğrulaması açık hesap `/yonetim` sayfasında bu ay ve geçen ayın uyarlama sayısını, token toplamlarını ve tahmini maliyetini görür. Diğer herkes için uç nokta 404 döner.
 
 ## Geliştirme
 
@@ -117,36 +132,38 @@ pnpm --filter @jobtrack/web dev    # Arayüz: http://localhost:5173 (/api → 30
 
 Tüm uçlar `/api` altındadır. Belirtilmedikçe oturum ister; durum değiştiren isteklerde `X-CSRF-Token` başlığı zorunludur (değer `GET /api/auth/me` yanıtında). Başka kullanıcının kaydı ve geçersiz ID her zaman `404` döner.
 
-| Uç nokta                                                                                                                       | Açıklama                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `POST /auth/register`, `POST /auth/login`, `POST /auth/mfa/verify`                                                             | Kayıt, giriş, ikinci adım (herkese açık / yarım oturum)                                                   |
-| `POST /auth/email/verify`, `POST /auth/email/resend`                                                                           | E-posta kodu adımı ve yeni kod (yarım oturum; FR-18, FR-19)                                               |
-| `POST /auth/register/verify`, `POST /auth/register/resend`                                                                     | Kayıt kodu ve yeni kod; hesap kod doğrulanınca açılır (herkese açık, kayıt çerezi; FR-18, ADR-0011)       |
-| `GET /auth/me`, `POST /auth/logout`                                                                                            | Oturum bilgisi ve CSRF token'ı, çıkış                                                                     |
-| `GET /auth/sessions`, `DELETE /auth/sessions`                                                                                  | Aktif oturumlar, tümünü kapat (FR-03)                                                                     |
-| `POST /auth/mfa/setup`, `POST /auth/mfa/enable`                                                                                | TOTP kurulumu (FR-02)                                                                                     |
-| `GET/POST /companies`, `GET/PATCH/DELETE /companies/:id`                                                                       | Şirketler; detay tüm başvuruları içerir (FR-13)                                                           |
-| `GET/POST /cv-versions`, `PATCH/DELETE /cv-versions/:id`                                                                       | CV versiyonları (FR-08)                                                                                   |
-| `POST /cv-versions/upload`, `PUT/GET/DELETE /cv-versions/:id/file`                                                             | CV PDF dosyası; ham `application/pdf` gövdesi, en fazla 5 MB (FR-08, ADR-0006)                            |
-| `GET/PUT/DELETE /profile`                                                                                                      | Profil; `PUT` bütün profili yazar (FR-20)                                                                 |
-| `POST /profile/extract`                                                                                                        | `{ cvVersionId }` ile CV dosyasından profil önerisi; hiçbir şey kaydetmez (FR-21, ADR-0008)               |
-| `GET /applications?q=…&stage=…&source=…&cvVersionId=…&appliedFrom=…&appliedTo=…&followUp=true&archived=exclude\|include\|only` | Liste, arama ve filtreler (FR-10); her başvuruda `needsFollowUp` (FR-11)                                  |
-| `GET/PATCH /settings`                                                                                                          | Takip süresi (FR-11) ve arayüz dili `tr`/`en` (FR-16); kısmi güncelleme                                   |
-| `GET /stats`                                                                                                                   | Pano: aşama dağılımı, dönüş/mülakat/teklif hunisi, CV ve kaynak kırılımı, haftalık başvuru (FR-12)        |
-| `GET /account/export?format=json\|csv`                                                                                         | Tüm verinin dışa aktarımı (FR-14)                                                                         |
-| `POST /account/deletion-code`, `DELETE /account`                                                                               | Silme onay kodu; hesabı silme: parola, `confirm: "SİL"`, `emailCode` ve MFA açıksa kod (FR-14)            |
-| `GET /account/calendar.ics`                                                                                                    | Yaklaşan mülakatlar takvim dosyası (FR-17)                                                                |
-| `POST /vitals`                                                                                                                 | Gerçek kullanıcı Core Web Vitals ölçümü (herkese açık, NFR-03)                                            |
-| `POST /applications`, `GET/PATCH/DELETE /applications/:id`                                                                     | Başvuru; zorunlu alanlar yalnızca şirket ve pozisyon (FR-04, NFR-09)                                      |
-| `POST /applications/:id/stage`                                                                                                 | Aşama değişikliği; geçmiş otomatik yazılır (FR-05, FR-06)                                                 |
-| `POST /applications/:id/archive`, `POST /applications/:id/unarchive`                                                           | Arşiv (FR-15)                                                                                             |
-| `POST /applications/:id/activities`, `PATCH/DELETE /activities/:id`                                                            | Mülakat, e-posta, telefon, ödev kayıtları (FR-07)                                                         |
-| `GET/PUT /master-cv`                                                                                                           | Ana CV, Markdown, en fazla 30.000 karakter (FR-23)                                                        |
-| `POST /master-cv/import`                                                                                                       | PDF CV'den Ana CV taslağı; dosya saklanmaz, kaydetmez, dakikada 6 istek (FR-23, ADR-0008)                 |
-| `GET/PUT /applications/:id/job-description`                                                                                    | Başvurunun ilan metni, en fazla 20.000 karakter (FR-23)                                                   |
-| `GET /ai/status`                                                                                                               | Yapay zekâ özelliği açık mı (ADR-0010)                                                                    |
-| `POST /applications/:id/tailor`                                                                                                | `{ consent: true, extraMaskTerms? }` ile uyarlama taslağı; kaydetmez; kullanıcı başına dakikada 5 (FR-24) |
-| `GET/POST /applications/:id/tailored-cvs`, `GET/PUT/DELETE /tailored-cvs/:id`                                                  | Başvuruya bağlı CV sürümleri (FR-24)                                                                      |
+| Uç nokta                                                                                                                       | Açıklama                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/register`, `POST /auth/login`, `POST /auth/mfa/verify`                                                             | Kayıt, giriş, ikinci adım (herkese açık / yarım oturum)                                                                                                                                                          |
+| `POST /auth/email/verify`, `POST /auth/email/resend`                                                                           | E-posta kodu adımı ve yeni kod (yarım oturum; FR-18, FR-19)                                                                                                                                                      |
+| `POST /auth/register/verify`, `POST /auth/register/resend`                                                                     | Kayıt kodu ve yeni kod; hesap kod doğrulanınca açılır (herkese açık, kayıt çerezi; FR-18, ADR-0011)                                                                                                              |
+| `GET /auth/me`, `POST /auth/logout`                                                                                            | Oturum bilgisi ve CSRF token'ı, çıkış                                                                                                                                                                            |
+| `GET /auth/sessions`, `DELETE /auth/sessions`                                                                                  | Aktif oturumlar, tümünü kapat (FR-03)                                                                                                                                                                            |
+| `POST /auth/mfa/setup`, `POST /auth/mfa/enable`                                                                                | TOTP kurulumu (FR-02)                                                                                                                                                                                            |
+| `GET/POST /companies`, `GET/PATCH/DELETE /companies/:id`                                                                       | Şirketler; detay tüm başvuruları içerir (FR-13)                                                                                                                                                                  |
+| `GET/POST /cv-versions`, `PATCH/DELETE /cv-versions/:id`                                                                       | CV versiyonları (FR-08)                                                                                                                                                                                          |
+| `POST /cv-versions/upload`, `PUT/GET/DELETE /cv-versions/:id/file`                                                             | CV PDF dosyası; ham `application/pdf` gövdesi, en fazla 5 MB (FR-08, ADR-0006)                                                                                                                                   |
+| `GET/PUT/DELETE /profile`                                                                                                      | Profil; `PUT` bütün profili yazar (FR-20)                                                                                                                                                                        |
+| `POST /profile/extract`                                                                                                        | `{ cvVersionId }` ile CV dosyasından profil önerisi; hiçbir şey kaydetmez (FR-21, ADR-0008)                                                                                                                      |
+| `GET /applications?q=…&stage=…&source=…&cvVersionId=…&appliedFrom=…&appliedTo=…&followUp=true&archived=exclude\|include\|only` | Liste, arama ve filtreler (FR-10); her başvuruda `needsFollowUp` (FR-11)                                                                                                                                         |
+| `GET/PATCH /settings`                                                                                                          | Takip süresi (FR-11) ve arayüz dili `tr`/`en` (FR-16); kısmi güncelleme                                                                                                                                          |
+| `GET /stats`                                                                                                                   | Pano: aşama dağılımı, dönüş/mülakat/teklif hunisi, CV ve kaynak kırılımı, haftalık başvuru (FR-12)                                                                                                               |
+| `GET /account/export?format=json\|csv`                                                                                         | Tüm verinin dışa aktarımı (FR-14)                                                                                                                                                                                |
+| `POST /account/deletion-code`, `DELETE /account`                                                                               | Silme onay kodu; hesabı silme: parola, `confirm: "SİL"`, `emailCode` ve MFA açıksa kod (FR-14)                                                                                                                   |
+| `GET /account/calendar.ics`                                                                                                    | Yaklaşan mülakatlar takvim dosyası (FR-17)                                                                                                                                                                       |
+| `POST /vitals`                                                                                                                 | Gerçek kullanıcı Core Web Vitals ölçümü (herkese açık, NFR-03)                                                                                                                                                   |
+| `POST /applications`, `GET/PATCH/DELETE /applications/:id`                                                                     | Başvuru; zorunlu alanlar yalnızca şirket ve pozisyon (FR-04, NFR-09)                                                                                                                                             |
+| `POST /applications/:id/stage`                                                                                                 | Aşama değişikliği; geçmiş otomatik yazılır (FR-05, FR-06)                                                                                                                                                        |
+| `POST /applications/:id/archive`, `POST /applications/:id/unarchive`                                                           | Arşiv (FR-15)                                                                                                                                                                                                    |
+| `POST /applications/:id/activities`, `PATCH/DELETE /activities/:id`                                                            | Mülakat, e-posta, telefon, ödev kayıtları (FR-07)                                                                                                                                                                |
+| `GET/PUT /master-cv`                                                                                                           | Ana CV, Markdown, en fazla 30.000 karakter (FR-23)                                                                                                                                                               |
+| `POST /master-cv/import`                                                                                                       | PDF CV'den Ana CV taslağı; dosya saklanmaz, kaydetmez, dakikada 6 istek (FR-23, ADR-0008)                                                                                                                        |
+| `GET/PUT /applications/:id/job-description`                                                                                    | Başvurunun ilan metni, en fazla 20.000 karakter (FR-23)                                                                                                                                                          |
+| `GET /ai/status`                                                                                                               | Yapay zekâ özelliği açık mı (ADR-0010)                                                                                                                                                                           |
+| `GET /ai/quota`                                                                                                                | Bu ayki uyarlama hakkı: `{ plan, used, limit }` (FR-25)                                                                                                                                                          |
+| `POST /applications/:id/tailor`                                                                                                | `{ consent: true, extraMaskTerms?, onePage? }` ile iki aşamalı uyarlama taslağı; kaydetmez. Kullanıcı başına dakikada 2 istek, aylık kota, ilan en fazla 8.000 ve Ana CV en fazla 15.000 karakter (FR-24, FR-25) |
+| `GET/POST /applications/:id/tailored-cvs`, `GET/PUT/DELETE /tailored-cvs/:id`                                                  | Başvuruya bağlı CV sürümleri (FR-24)                                                                                                                                                                             |
+| `GET /admin/ai-usage`                                                                                                          | Yönetici: bu ay ve geçen ayın uyarlama, token ve tahmini maliyet toplamları; yönetici değilse 404 (FR-26)                                                                                                        |
 
 ## Operasyon
 

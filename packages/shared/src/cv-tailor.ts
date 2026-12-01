@@ -5,6 +5,12 @@ import { z } from 'zod';
 export const MASTER_CV_MAX = 30_000;
 export const JOB_DESCRIPTION_MAX = 20_000;
 
+/**
+ * FR-25: uyarlamaya gönderilebilecek en uzun metinler (maliyet sınırı). Kayıt sınırları (yukarıda)
+ * daha geniştir; bu sınırlar yalnızca yapay zekâya gönderimde uygulanır.
+ */
+export const TAILOR_INPUT_MAX = { jobDescription: 8_000, masterCv: 15_000 } as const;
+
 /** Markdown metni: boşluklar korunur (biçimin parçasıdır), yalnızca uzunluk sınırlanır. */
 const markdown = (max: number, label: string) =>
   z.string().max(max, { error: `${label} en fazla ${String(max)} karakter olabilir.` });
@@ -189,3 +195,32 @@ export const aiStatusSchema = z.strictObject({
   model: z.string().nullable(),
 });
 export type AiStatus = z.infer<typeof aiStatusSchema>;
+
+/** FR-25: bu ayki uyarlama hakkı (ay İstanbul saatine göre). */
+export const aiQuotaSchema = z.strictObject({
+  plan: z.enum(['free', 'premium']),
+  used: z.number().int().min(0),
+  limit: z.number().int().min(0),
+});
+export type AiQuota = z.infer<typeof aiQuotaSchema>;
+
+/** FR-26: yönetici sayfası; yalnızca toplamlar (kullanıcı kimliği ya da içerik yok). */
+export const aiUsagePeriodSchema = z.strictObject({
+  /** Dönemin ilk günü (İstanbul), YYYY-MM-DD. */
+  month: z.iso.date(),
+  tailorings: z.number().int().min(0),
+  users: z.number().int().min(0),
+  calls: z.number().int().min(0),
+  inputTokens: z.number().int().min(0),
+  outputTokens: z.number().int().min(0),
+  thinkingTokens: z.number().int().min(0),
+  costUsd: z.number().min(0),
+  averageCostPerUserUsd: z.number().min(0),
+});
+export type AiUsagePeriod = z.infer<typeof aiUsagePeriodSchema>;
+
+export const adminAiUsageSchema = z.strictObject({
+  thisMonth: aiUsagePeriodSchema,
+  lastMonth: aiUsagePeriodSchema,
+});
+export type AdminAiUsage = z.infer<typeof adminAiUsageSchema>;

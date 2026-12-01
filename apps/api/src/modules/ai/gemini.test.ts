@@ -172,13 +172,13 @@ describe('GeminiProvider', () => {
     expect(sentInstruction(1)).toBe(SYSTEM_INSTRUCTION);
   });
 
-  it('Gemini 3 modellerinde düşük düşünme düzeyi ister', async () => {
+  it('orta düşünme düzeyi ister', async () => {
     const { provider, requests } = setup([ok()]);
     await provider.tailor(INPUT);
     const sent = JSON.parse(requests[0]?.init.body as string) as {
       generationConfig: { thinkingConfig?: { thinkingLevel: string } };
     };
-    expect(sent.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' });
+    expect(sent.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'medium' });
   });
 
   it('ana model yoğunsa (503) beklemeden yedek modele geçer ve yanıtı üreten modeli bildirir', async () => {
@@ -255,11 +255,12 @@ describe('GeminiProvider', () => {
 });
 
 describe('yapay zekâ yapılandırması (ADR-0010)', () => {
-  it('varsayılan olarak kapalıdır; model varsayılanı doğrulanmış Flash modelidir', () => {
+  it('varsayılan olarak kapalıdır; model varsayılanı ücretsiz katmandaki en güçlü modeldir', () => {
     const config = testConfig();
     expect(createAiProvider(config)).toBeNull();
-    expect(config.GEMINI_MODEL).toBe('gemini-3.8-flash');
-    expect(config.GEMINI_FALLBACK_MODELS).toEqual(['gemini-3.7-flash', 'gemini-3.5-flash-lite']);
+    expect(config.GEMINI_MODEL).toBe('gemini-4-hydrogen');
+    // Flash-Lite yedek değildir: kalitesi düşük çıktı sessizce kullanıcıya gitmesin.
+    expect(config.GEMINI_FALLBACK_MODELS).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash']);
   });
 
   it('yedek modeller virgülle verilir; boş değer yedeği kapatır; adlar doğrulanır', () => {
@@ -274,7 +275,7 @@ describe('yapay zekâ yapılandırması (ADR-0010)', () => {
   it('Compose’un geçirdiği boş değerler tanımsız sayılır', () => {
     const config = testConfig({ AI_PROVIDER: '', GEMINI_API_KEY: '', GEMINI_MODEL: '' });
     expect(config.AI_PROVIDER).toBeUndefined();
-    expect(config.GEMINI_MODEL).toBe('gemini-3.8-flash');
+    expect(config.GEMINI_MODEL).toBe('gemini-4-hydrogen');
     expect(createAiProvider(config)).toBeNull();
   });
 

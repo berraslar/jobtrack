@@ -69,17 +69,21 @@ const envSchema = z
     AI_PROVIDER: z.preprocess(emptyAsUndefined, z.enum(['gemini', 'fake']).optional()),
     /** Yalnızca API sürecinde kalır; istemciye hiçbir yanıtla gitmez, loglanmaz (A02, A04). */
     GEMINI_API_KEY: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
-    /** Ücretsiz katmanı olan güncel kararlı Flash modeli (2026-10-14'te doğrulandı, ADR-0010). */
+    /**
+     * Ücretsiz katmanda erişilebilen en güçlü model (2026-12-01'de API'den doğrulandı: Pro sınıfı
+     * modellerin ücretsiz kotası 0). Ücretli katmanda yalnızca bu değer değiştirilir (ADR-0010).
+     */
     GEMINI_MODEL: z.preprocess(
       emptyAsUndefined,
       z
         .string()
         .regex(/^[a-z0-9][a-z0-9.-]{1,63}$/, { error: 'Geçerli bir Gemini model adı olmalı.' })
-        .default('gemini-3.8-flash'),
+        .default('gemini-4-hydrogen'),
     ),
     /**
      * Ana model yoğunken (503) sırayla denenen yedekler; virgülle ayrılır, boş liste yedeği kapatır.
-     * Aynı sağlayıcı ve koşullar geçerlidir (2026-10-16'da bu anahtarla erişilebildiği doğrulandı).
+     * Kararlı, fiyatı yayımlanmış Flash modelleri; Flash-Lite kalite düşük olduğu için yedek değildir
+     * (2026-12-01'de doğrulandı). Yedeğe geçiş loglanır ve arayüzde gösterilir.
      */
     GEMINI_FALLBACK_MODELS: z.preprocess(
       (value) =>
@@ -96,7 +100,7 @@ const envSchema = z
           }),
         )
         .max(4)
-        .default(['gemini-3.7-flash', 'gemini-3.5-flash-lite']),
+        .default(['gemini-3.8-flash', 'gemini-3.6-flash']),
     ),
   })
   .superRefine((env, ctx) => {

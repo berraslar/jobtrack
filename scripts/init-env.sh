@@ -44,7 +44,7 @@ LOG_LEVEL=info
 # ADR-0010: yapay zekâ ile CV uyarlama varsayılan olarak kapalıdır. Açmak için (README):
 # AI_PROVIDER=gemini
 # GEMINI_API_KEY=<Google AI Studio anahtarı>
-# GEMINI_MODEL=gemini-3.8-flash
+# GEMINI_MODEL=gemini-4-hydrogen
 ENV
 chmod 600 .env
 echo ".env oluşturuldu."

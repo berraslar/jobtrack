@@ -15,7 +15,8 @@ import {
 // - Anahtar URL'de değil `x-goog-api-key` başlığında gider; adres loglansa da sızmaz (A02, A04).
 // - 503 / 500 / zaman aşımı / ağ hatasında beklemeden sıradaki yedek modele geçilir; yedek
 //   kalmayınca ya da 429 / RESOURCE_EXHAUSTED'da üstel geri çekilmeyle yeniden denenir (A10).
-// - Gemini 3 modellerinde düşünme düzeyi "low": uyarlama için yeterli, yanıt süresi yarıya iner.
+// - Düşünme düzeyi "medium": "low" ilanı yüzeysel çözümlüyordu. Ölçüm (2026-12-01, hydrogen):
+//   low ~12 sn, medium ~24 sn, high ~31 sn; istek zaman aşımı buna göre 60 sn.
 // - İstek ve yanıt gövdeleri hiçbir yerde loglanmaz (A09).
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -99,7 +100,7 @@ export class GeminiProvider implements CvTailorProvider {
           temperature: 0.2,
           responseMimeType: 'application/json',
           responseSchema: RESPONSE_SCHEMA,
-          ...(model.startsWith('gemini-3') ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
+          thinkingConfig: { thinkingLevel: 'medium' },
         },
       }),
     };
@@ -107,7 +108,7 @@ export class GeminiProvider implements CvTailorProvider {
 
   async tailor(input: TailorInput): Promise<TailorResult & { model: string }> {
     const maxAttempts = this.options.maxAttempts ?? 3;
-    const deadline = this.now() + (this.options.deadlineMs ?? 50_000);
+    const deadline = this.now() + (this.options.deadlineMs ?? 110_000);
     const maxWait = this.options.maxWaitMs ?? 20_000;
     let index = 0;
 
@@ -126,7 +127,7 @@ export class GeminiProvider implements CvTailorProvider {
           headers: { 'content-type': 'application/json', 'x-goog-api-key': this.options.apiKey },
           body,
           redirect: 'error',
-          signal: AbortSignal.timeout(Math.min(this.options.requestTimeoutMs ?? 25_000, remaining)),
+          signal: AbortSignal.timeout(Math.min(this.options.requestTimeoutMs ?? 60_000, remaining)),
         });
       } catch {
         // Zaman aşımı ya da ağ hatası: yedek model varsa ona geçilir.

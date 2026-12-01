@@ -97,3 +97,13 @@ describe('beceri uydurma denetimi (FR-24)', () => {
     ]);
   });
 });
+
+describe('başlık şirket denetimi (FR-24)', () => {
+  it('başlıktan sonraki satırdaki madde şirket sayılmaz', () => {
+    expect(
+      checkFabrication('### Hava Durumu Botu\n- Python ile bir Telegram botu geliştirdim.', {
+        masterCv: 'Hava Durumu Botu',
+      }),
+    ).toEqual([]);
+  });
+});

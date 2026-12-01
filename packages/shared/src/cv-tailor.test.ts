@@ -60,7 +60,7 @@ describe('yapay zekâ yanıt şemaları (FR-24, ADR-0010)', () => {
     ['bilinmeyen dil', { ...analysis, language: 'de' }],
     ['bilinmeyen kıdem', { ...analysis, seniority: 'guru' }],
     ['tanımsız alan', { ...analysis, note: 'x' }],
-    ['çok uzun beceri', { ...analysis, requiredSkills: ['x'.repeat(61)] }],
+    ['çok uzun beceri', { ...analysis, requiredSkills: ['x'.repeat(121)] }],
   ])('ilan analizinde reddeder: %s', (_label, value) => {
     expect(jobAnalysisSchema.safeParse(value).success).toBe(false);
   });

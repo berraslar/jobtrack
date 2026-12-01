@@ -49,7 +49,9 @@ function suffixedCompanies(text: string): string[] {
 }
 /** Markdown başlık satırında "Rol — Şirket", "Rol @ Şirket", "Rol at Şirket", "Rol, Şirket". */
 // Ayırıcı parantezden önce gelmelidir: "(2019 – 2021)" içindeki tire şirket ayırıcısı değildir.
-const HEADING_COMPANY = /^#{1,6}[^\n(]{0,200}?(?:\s[—–-]\s|\s@\s|\sat\s|,\s)([^\n(),|·]{2,80})/gmu;
+// Ayırıcıdaki boşluk satır sonu olamaz: "### Proje\n- madde" bir "Rol - Şirket" değildir.
+const HEADING_COMPANY =
+  /^#{1,6}[^\n(]{0,200}?(?:[ \t][—–-][ \t]|[ \t]@[ \t]|[ \t]at[ \t]|,[ \t])([^\n(),|·]{2,80})/gmu;
 
 const normalize = (value: string) =>
   value

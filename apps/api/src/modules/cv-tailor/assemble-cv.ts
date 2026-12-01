@@ -68,7 +68,9 @@ export function renderTailoredSections(
   if (output.deneyim.length > 0) {
     const roles = output.deneyim.map((role) => {
       const title = [role.baslik, role.sirket].filter(Boolean).join(' — ');
-      const heading = `### ${title}${role.tarih ? ` (${role.tarih})` : ''}`;
+      // Tarih birebir korunur; kendi parantezini içeriyorsa ("… (2 ay)") iç içe parantez açılmaz.
+      const dates = role.tarih.includes('(') ? ` · ${role.tarih}` : ` (${role.tarih})`;
+      const heading = `### ${title}${role.tarih ? dates : ''}`;
       return [heading, ...role.maddeler.map(bullet)].join('\n');
     });
     parts.push(`## ${h.experience}\n${roles.join('\n\n')}`);

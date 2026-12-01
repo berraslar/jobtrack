@@ -92,7 +92,10 @@ function setup(responses: (Response | Error)[], fallbackModels?: string[]) {
     random: () => 0.5,
     now: () => clock,
   });
-  return { provider, requests, waits };
+  const clockAdvance = (ms: number) => {
+    clock += ms;
+  };
+  return { provider, requests, waits, clockAdvance };
 }
 
 const codeOf = async (promise: Promise<unknown>) => {
@@ -266,6 +269,27 @@ describe('GeminiProvider', () => {
       'gemini-3.5-flash:generateContent',
     ]);
     expect(waits).toEqual([]);
+  });
+
+  it('yoğun (503) ya da yanıt vermeyen model 60 sn boyunca atlanır; sonra yeniden denenir', async () => {
+    const busy = () => new Response('', { status: 503 });
+    const { provider, requests, clockAdvance } = setup(
+      [busy(), ok(), ok(), new DOMException('zaman aşımı', 'TimeoutError'), ok(), ok(), ok()],
+      ['gemini-3.6-flash'],
+    );
+    const sent = () => requests.map((r) => r.url.split('/').at(-1)?.split(':')[0]);
+    // 1. istek: 503 → hemen yedek. 2. istek (ör. 2. aşama): ana model hiç denenmez.
+    await provider.tailor(INPUT, noop);
+    await provider.tailor(INPUT, noop);
+    expect(sent()).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.6-flash']);
+    // Soğuma bitti: ana model yeniden denenir; bu kez zaman aşımı → yedek, yine soğumaya alınır.
+    clockAdvance(61_000);
+    await provider.tailor(INPUT, noop);
+    await provider.tailor(INPUT, noop);
+    expect(sent().slice(3)).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.6-flash']);
+    clockAdvance(61_000);
+    await provider.tailor(INPUT, noop);
+    expect(sent().at(-1)).toBe('gemini-3.8-flash');
   });
 
   it('zaman aşımında yedek modele geçer; yedekler de yoğunsa son modelde geri çekilir', async () => {

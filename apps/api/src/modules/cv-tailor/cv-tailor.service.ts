@@ -1,10 +1,12 @@
-import type {
-  JobDescription,
-  MasterCv,
-  MasterCvImport,
-  TailorDraft,
-  TailoredCv,
-  TailoredCvCreateParsed,
+import {
+  TAILOR_INPUT_MAX,
+  type AiQuota,
+  type JobDescription,
+  type MasterCv,
+  type MasterCvImport,
+  type TailorDraft,
+  type TailoredCv,
+  type TailoredCvCreateParsed,
 } from '@jobtrack/shared';
 import { withUserTx, type Db } from '../../db/client.js';
 import { AttemptLimiter } from '../../lib/attempt-limiter.js';
@@ -12,8 +14,14 @@ import { AppError, notFound } from '../../lib/errors.js';
 import { assertPdf } from '../../lib/pdf.js';
 import { checkFabrication, checkSkills } from '../ai/fabrication.js';
 import { maskPii, restorePii } from '../ai/masking.js';
+import { estimateCostUsd } from '../ai/pricing.js';
 import { ONE_PAGE_CV_CHARS } from '../ai/prompt.js';
-import { aiDisabled, type CallUsage, type CvTailorProvider } from '../ai/provider.js';
+import {
+  aiDisabled,
+  type AnalyzeInput,
+  type CallUsage,
+  type CvTailorProvider,
+} from '../ai/provider.js';
 import { disabledExtractor, unreadable, type TextExtractor } from '../profile/cv-parser-client.js';
 import { getProfile } from '../profile/profile.repository.js';
 import {
@@ -31,8 +39,13 @@ export interface CvTailorServiceDeps {
   ai?: CvTailorProvider | null;
   /** ADR-0008: yalıtılmış CV ayrıştırıcısı; tanımsızsa PDF'ten Ana CV kapalıdır. */
   extractText?: TextExtractor;
+  /** FR-25: plan başına aylık uyarlama hakkı (FREE_MONTHLY_LIMIT, PREMIUM_MONTHLY_LIMIT). */
+  monthlyLimits?: { free: number; premium: number };
   now?: () => Date;
 }
+
+/** FR-25: bu süreden eski bekleyen uyarlama yarıda kalmış sayılır ("failed"). */
+const PENDING_TTL_MS = 5 * 60_000;
 
 const toMasterCv = (row: repo.MasterCvRow | null): MasterCv =>
   row
@@ -60,16 +73,94 @@ const tooManyTailorRequests = () =>
     'Kısa sürede çok fazla uyarlama istendi. Bir dakika sonra tekrar deneyin.',
     'tailor_rate_limited',
   );
+const quotaExceeded = (plan: 'free' | 'premium', premiumLimit: number) =>
+  new AppError(
+    429,
+    plan === 'free'
+      ? `Bu ayki uyarlama hakkın doldu. Premium'a geçerek ayda ${String(premiumLimit)} uyarlama yapabilirsin.`
+      : 'Bu ayki uyarlama hakkın doldu. Hakkın yeni ayın başında yenilenir.',
+    'tailor_quota_exceeded',
+  );
+const inputTooLong = (what: 'İlan metni' | 'Ana CV', max: number) =>
+  new AppError(
+    422,
+    `${what} uyarlama için çok uzun: en fazla ${max.toLocaleString('tr-TR')} karakter gönderilebilir. Gereksiz kısımları çıkarıp tekrar deneyin.`,
+    what === 'İlan metni' ? 'job_description_too_long' : 'master_cv_too_long',
+  );
 
 /** FR-23 (Ana CV, ilan metni) ve FR-24 (yapay zekâ ile uyarlama, sürümler). */
 export class CvTailorService {
   private readonly now: () => Date;
-  /** ADR-0010: kullanıcı başına dakikada 5 uyarlama isteği. */
+  /** FR-25: kullanıcı başına dakikada 2 uyarlama isteği (kötüye kullanım ve maliyet). */
   private readonly limiter: AttemptLimiter;
+  private readonly limits: { free: number; premium: number };
 
   constructor(private readonly deps: CvTailorServiceDeps) {
     this.now = deps.now ?? (() => new Date());
-    this.limiter = new AttemptLimiter(5, 60_000, () => this.now().getTime());
+    this.limiter = new AttemptLimiter(2, 60_000, () => this.now().getTime());
+    this.limits = deps.monthlyLimits ?? { free: 3, premium: 50 };
+  }
+
+  private limitFor(plan: 'free' | 'premium'): number {
+    return plan === 'premium' ? this.limits.premium : this.limits.free;
+  }
+
+  /** FR-25: bu ayki uyarlama hakkı. */
+  getQuota(userId: string): Promise<AiQuota> {
+    return withUserTx(this.deps.db, userId, async (tx) => {
+      const now = this.now();
+      await repo.expireOwnPending(tx, new Date(now.getTime() - PENDING_TTL_MS));
+      const plan = await repo.getPlan(tx, userId);
+      return { plan, used: await repo.countMonthlyTailorings(tx, now), limit: this.limitFor(plan) };
+    });
+  }
+
+  /**
+   * FR-25: kota sunucuda, kilit altında ayrılır; eşzamanlı iki istek birlikte aşamaz. Başarısız
+   * uyarlama sonradan "failed" olur ve hakkından düşmez.
+   */
+  private reserveTailoring(userId: string): Promise<string> {
+    return withUserTx(this.deps.db, userId, async (tx) => {
+      const now = this.now();
+      await repo.lockUserTailorings(tx, userId);
+      await repo.expireOwnPending(tx, new Date(now.getTime() - PENDING_TTL_MS));
+      const plan = await repo.getPlan(tx, userId);
+      if ((await repo.countMonthlyTailorings(tx, now)) >= this.limitFor(plan)) {
+        throw quotaExceeded(plan, this.limits.premium);
+      }
+      return repo.insertTailoring(tx, userId, now);
+    });
+  }
+
+  /** FR-26: çağrıların token kullanımı ve tahmini maliyeti; uyarlamanın sonucu. */
+  private finishTailoring(
+    userId: string,
+    tailoringId: string,
+    usages: CallUsage[],
+    status: 'succeeded' | 'failed',
+  ): Promise<void> {
+    const now = this.now();
+    return withUserTx(this.deps.db, userId, async (tx) => {
+      await repo.insertCalls(
+        tx,
+        userId,
+        tailoringId,
+        usages.map((usage) => {
+          const cost = estimateCostUsd(usage, now);
+          return {
+            stage: usage.stage,
+            model: usage.model.slice(0, 100),
+            fallback: usage.fallback,
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            thinkingTokens: usage.thinkingTokens,
+            costUsd: cost === null ? null : cost.toFixed(6),
+            createdAt: now,
+          };
+        }),
+      );
+      await repo.finishTailoring(tx, tailoringId, status);
+    });
   }
 
   get aiEnabled(): boolean {
@@ -144,10 +235,47 @@ export class CvTailorService {
     if (!context.jobDescription?.trim()) throw jobDescriptionMissing();
     if (!master?.markdown.trim()) throw masterCvMissing();
 
+    if (context.jobDescription.length > TAILOR_INPUT_MAX.jobDescription) {
+      throw inputTooLong('İlan metni', TAILOR_INPUT_MAX.jobDescription);
+    }
+    if (master.markdown.length > TAILOR_INPUT_MAX.masterCv) {
+      throw inputTooLong('Ana CV', TAILOR_INPUT_MAX.masterCv);
+    }
+
     if (this.limiter.isBlocked(userId)) throw tooManyTailorRequests();
     this.limiter.fail(userId);
+    const tailoringId = await this.reserveTailoring(userId);
+    const usages: CallUsage[] = [];
+    let status: 'succeeded' | 'failed' = 'failed';
+    try {
+      const draft = await this.runTailoring(ai, usages, {
+        job: { ...context, jobDescription: context.jobDescription },
+        masterCv: master.markdown,
+        profile,
+        extraMaskTerms,
+        onePage,
+      });
+      status = 'succeeded';
+      return draft;
+    } finally {
+      await this.finishTailoring(userId, tailoringId, usages, status);
+    }
+  }
 
-    const { masked, mapping } = maskPii(master.markdown, {
+  /** İki aşamalı çağrı ve çıktının kurulması; her çağrının kullanımı `usages`a eklenir. */
+  private async runTailoring(
+    ai: CvTailorProvider,
+    usages: CallUsage[],
+    input: {
+      job: AnalyzeInput;
+      masterCv: string;
+      profile: Awaited<ReturnType<typeof getProfile>>;
+      extraMaskTerms: string[];
+      onePage: boolean;
+    },
+  ): Promise<TailorDraft> {
+    const { job, masterCv, profile, extraMaskTerms, onePage } = input;
+    const { masked, mapping } = maskPii(masterCv, {
       fullName: profile?.fullName,
       email: profile?.email,
       phone: profile?.phone,
@@ -155,24 +283,16 @@ export class CvTailorService {
       links: [profile?.website, profile?.linkedin, profile?.github],
       extraTerms: extraMaskTerms,
     });
-    const sections = splitMasterCv(master.markdown);
+    const sections = splitMasterCv(masterCv);
 
-    const usages: CallUsage[] = [];
     const onUsage = (usage: CallUsage) => usages.push(usage);
-    const analysis = await ai.analyze(
-      {
-        jobDescription: context.jobDescription,
-        positionTitle: context.positionTitle,
-        companyName: context.companyName,
-      },
-      onUsage,
-    );
+    const analysis = await ai.analyze(job, onUsage);
     const output = await ai.tailor(
       {
         maskedCv: masked,
         analysis,
-        positionTitle: context.positionTitle,
-        companyName: context.companyName,
+        positionTitle: job.positionTitle,
+        companyName: job.companyName,
         ...(onePage ? { lengthBudget: remainingBudget(sections, ONE_PAGE_CV_CHARS) } : {}),
       },
       onUsage,
@@ -185,12 +305,12 @@ export class CvTailorService {
     const warnings = [
       ...tailored.unknownPlaceholders.map((text) => ({ kind: 'placeholder' as const, text })),
       ...checkFabrication(tailored.text, {
-        masterCv: master.markdown,
+        masterCv,
         knownCompanies: (profile?.experience ?? [])
           .map((e) => e.company)
           .filter((company): company is string => Boolean(company)),
       }),
-      ...checkSkills([...restoreAll(output.beceriler), ...matchedSkills], master.markdown),
+      ...checkSkills([...restoreAll(output.beceriler), ...matchedSkills], masterCv),
     ];
     const last = usages.at(-1);
 

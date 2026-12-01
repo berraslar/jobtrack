@@ -8,6 +8,7 @@ import {
   tailorRequestSchema,
   tailoredCvCreateSchema,
   tailoredCvUpdateSchema,
+  type AiQuota,
   type AiStatus,
   type JobDescription,
   type MasterCv,
@@ -127,4 +128,9 @@ export async function aiStatusRoutes(
     requireUserId(request);
     return { enabled: opts.service.aiEnabled, model: opts.service.aiEnabled ? opts.model : null };
   });
+
+  // FR-25: "Bu ay 2/3 uyarlama kullandın." Kota kontrolü ayrıca uyarlama isteğinde sunucudadır.
+  app.get('/quota', async (request): Promise<AiQuota> =>
+    opts.service.getQuota(requireUserId(request)),
+  );
 }

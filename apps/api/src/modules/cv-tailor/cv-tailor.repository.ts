@@ -1,6 +1,15 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { Tx } from '../../db/client.js';
-import { applications, companies, masterCvs, tailoredCvs } from '../../db/schema.js';
+import {
+  aiCalls,
+  aiTailorings,
+  applications,
+  companies,
+  masterCvs,
+  tailoredCvs,
+  users,
+} from '../../db/schema.js';
+import { monthStart } from '../../lib/quota-month.js';
 
 // FR-23 (ADR-0010). Tüm sorgular RLS altındadır: başkasının satırı "yok" görünür.
 
@@ -125,4 +134,70 @@ export async function deleteTailoredCv(tx: Tx, id: string): Promise<boolean> {
     .where(eq(tailoredCvs.id, id))
     .returning({ id: tailoredCvs.id });
   return rows.length > 0;
+}
+
+// FR-25: aylık uyarlama kotası. FR-26: çağrı kullanımı. Yine RLS altında: yalnızca kendi kayıtları.
+
+/** Aynı kullanıcının eşzamanlı iki isteği kotayı birlikte aşamasın: transaction sonuna kadar kilit. */
+export async function lockUserTailorings(tx: Tx, userId: string): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
+}
+
+/** Süresi dolmuş bekleyen kayıtlar başarısız sayılır (hakkından düşmez). */
+export async function expireOwnPending(tx: Tx, before: Date): Promise<void> {
+  await tx
+    .update(aiTailorings)
+    .set({ status: 'failed' })
+    .where(and(eq(aiTailorings.status, 'pending'), lt(aiTailorings.createdAt, before)));
+}
+
+export async function getPlan(tx: Tx, userId: string): Promise<'free' | 'premium'> {
+  const rows = await tx.select({ plan: users.plan }).from(users).where(eq(users.id, userId));
+  return rows[0]?.plan ?? 'free';
+}
+
+/** Bu ay (İstanbul saati) başarılı ya da süren uyarlama sayısı. */
+export async function countMonthlyTailorings(tx: Tx, now: Date): Promise<number> {
+  const rows = await tx
+    .select({ n: count() })
+    .from(aiTailorings)
+    .where(
+      and(
+        inArray(aiTailorings.status, ['succeeded', 'pending']),
+        gte(aiTailorings.createdAt, monthStart(now)),
+      ),
+    );
+  return rows[0]?.n ?? 0;
+}
+
+export async function insertTailoring(tx: Tx, userId: string, now: Date): Promise<string> {
+  const rows = await tx
+    .insert(aiTailorings)
+    .values({ id: sql`uuidv7()`, userId, status: 'pending', createdAt: now })
+    .returning({ id: aiTailorings.id });
+  const id = rows[0]?.id;
+  if (!id) throw new Error('Uyarlama kaydı eklenemedi');
+  return id;
+}
+
+export async function finishTailoring(
+  tx: Tx,
+  id: string,
+  status: 'succeeded' | 'failed',
+): Promise<void> {
+  await tx.update(aiTailorings).set({ status }).where(eq(aiTailorings.id, id));
+}
+
+export type AiCallValues = Omit<typeof aiCalls.$inferInsert, 'id' | 'userId' | 'tailoringId'>;
+
+export async function insertCalls(
+  tx: Tx,
+  userId: string,
+  tailoringId: string,
+  calls: AiCallValues[],
+): Promise<void> {
+  if (calls.length === 0) return;
+  await tx
+    .insert(aiCalls)
+    .values(calls.map((call) => ({ id: sql`uuidv7()`, userId, tailoringId, ...call })));
 }

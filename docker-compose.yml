@@ -75,9 +75,13 @@ services:
       # AI_PROVIDER=gemini ve GEMINI_API_KEY yazın. Anahtar yalnızca bu konteynerdedir.
       AI_PROVIDER: ${AI_PROVIDER:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-hydrogen}
       # Ana model yoğunken sırayla denenir; boş bırakmak (GEMINI_FALLBACK_MODELS=) yedeği kapatır.
-      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS-gemini-3.7-flash,gemini-3.5-flash-lite}
+      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS-gemini-3.8-flash,gemini-3.6-flash}
+      # FR-25: plan başına aylık uyarlama hakkı. FR-26: yönetici sayfasına girebilen e-postalar.
+      FREE_MONTHLY_LIMIT: ${FREE_MONTHLY_LIMIT:-3}
+      PREMIUM_MONTHLY_LIMIT: ${PREMIUM_MONTHLY_LIMIT:-50}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

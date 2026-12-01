@@ -27,6 +27,7 @@ import {
 import { alreadyRegisteredMessage, emailCodeMessage, type Mailer } from '../../lib/mailer.js';
 import { createTotpSecret, totpUri, verifyTotp } from '../../lib/totp.js';
 import * as repo from './auth.repository.js';
+import { isAdminUser } from '../../lib/admin.js';
 
 /** Oturum süreleri (A07): 30 dk hareketsizlik, 7 gün mutlak; MFA bekleyen yarım oturum 5 dk. */
 export const SESSION_IDLE_MS = 30 * 60 * 1000;
@@ -99,6 +100,8 @@ export interface AuthServiceDeps {
   mailer: Mailer;
   registrationEnabled: boolean;
   isPwned: PwnedChecker | null;
+  /** FR-26: yönetici e-postaları (ADMIN_EMAILS). */
+  adminEmails?: readonly string[];
   now?: () => Date;
 }
 
@@ -534,6 +537,7 @@ export class AuthService {
       mfaEnabled: user.totpEnabledAt !== null,
       locale: user.locale,
       csrfToken: this.csrfTokenFor(session.token),
+      isAdmin: isAdminUser(user, this.deps.adminEmails ?? []),
     };
   }
 

@@ -102,6 +102,25 @@ const envSchema = z
         .max(4)
         .default(['gemini-3.8-flash', 'gemini-3.6-flash']),
     ),
+
+    /** FR-25: plan başına aylık CV uyarlama hakkı (ay Europe/Istanbul saatine göre). */
+    FREE_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(10_000).default(3),
+    PREMIUM_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(10_000).default(50),
+
+    /**
+     * FR-26: yönetici sayfasına girebilecek e-postalar (virgülle). Ayrıca e-posta doğrulanmış ve
+     * iki adımlı doğrulama açık olmalıdır. Boşsa yönetici sayfası kimseye açılmaz.
+     */
+    ADMIN_EMAILS: z.preprocess(
+      (value) =>
+        typeof value === 'string'
+          ? value
+              .split(',')
+              .map((email) => email.trim().toLowerCase())
+              .filter(Boolean)
+          : value,
+      z.array(z.email()).max(10).default([]),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.AI_PROVIDER === 'gemini' && !env.GEMINI_API_KEY) {

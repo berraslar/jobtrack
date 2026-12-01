@@ -16,13 +16,13 @@
     "@jobtrack/shared": "workspace:*",
     "@node-rs/argon2": "~2.2.1",
     "drizzle-orm": "^0.45.3",
-    "fastify": "^5.12.5",
+    "fastify": "^5.12.8",
     "fastify-plugin": "^5.1.0",
-    "nodemailer": "^10.0.15",
+    "nodemailer": "^10.6.2",
     "otpauth": "^9.5.2",
     "postgres": "^3.4.9",
     "qrcode": "^1.5.4",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "~11.14.0",

@@ -405,17 +405,10 @@ a {
     color: #111111;
   }
 
-  body * {
-    visibility: hidden !important;
-  }
-
-  .aurora {
+  /* visibility: hidden yer kaplamaya devam eder ve gizli arayüz boş sayfalar basar; bu yüzden
+     yazdırma alanını içermeyen her şey akıştan tamamen çıkarılır. */
+  body *:not(.print-area, .print-area *, :has(.print-area)) {
     display: none !important;
-  }
-
-  .print-area,
-  .print-area * {
-    visibility: visible !important;
   }
 
   .print-area {

@@ -46,6 +46,7 @@ export const tr = {
     cvTailor: 'CV Düzenle',
     profile: 'Profil',
     settings: 'Ayarlar',
+    admin: 'Yönetim',
     logout: 'Çıkış yap',
   },
   landing: {
@@ -552,7 +553,10 @@ export const tr = {
       run: 'İlana göre uyarla',
       running: 'Uyarlanıyor…',
       elapsed: (s: number) =>
-        `${String(s)} sn geçti. Genellikle 5–20 saniye sürer; model yoğunsa otomatik olarak yedek modele geçilir.`,
+        `${String(s)} sn geçti. Önce ilan analiz edilir, sonra CV uyarlanır; genellikle 20–40 saniye sürer. Model yoğunsa otomatik olarak yedek modele geçilir.`,
+      quota: (used: number, limit: number) =>
+        `Bu ay ${String(used)}/${String(limit)} uyarlama kullandın.`,
+      quotaFull: 'Bu ayki uyarlama hakkın doldu; hakkın yeni ayın başında yenilenir.',
       needJob: 'Önce ilan metnini kaydedin.',
       needMaster: 'Önce Ana CV’nizi kaydedin.',
       startManual: 'Ana CV’den elle başlat',
@@ -565,8 +569,12 @@ export const tr = {
       score: 'Uyum skoru',
       masked: (n: number) => `Gönderimden önce ${String(n)} kişisel bilgi maskelendi.`,
       model: (model: string) => `Model: ${model}`,
-      missing: 'İlanda olup CV’de olmayan anahtar kelimeler',
-      missingNote: 'Bunları CV’ye yalnızca gerçekten sahipseniz ekleyin.',
+      fallback: (model: string) =>
+        `Ana model yoğun olduğu için bu öneri yedek modelle (${model}) üretildi; sonucu daha dikkatli gözden geçirin.`,
+      matched: 'İlanla eşleşen becerilerin',
+      missing: 'Geliştirebileceğin alanlar',
+      missingNote:
+        'İlanda istenen ama CV’nde görünmeyen beceriler. CV’ye eklenmedi: gerçekten biliyorsan kendin ekle, bilmiyorsan öğrenmeye değer.',
       changes: 'Yapılan değişiklikler',
       warnings: 'Kontrol edin: bu ifadeler Ana CV’de geçmiyor',
       warningKinds: {
@@ -692,6 +700,24 @@ export const tr = {
       needCode: 'Önce e-postanıza onay kodu isteyin.',
       submit: 'Hesabımı kalıcı olarak sil',
       submitting: 'Siliniyor…',
+    },
+  },
+  admin: {
+    title: 'Yönetim',
+    card: 'Yapay zekâ kullanımı ve maliyet',
+    note: 'Maliyetler ücretli katman fiyatlarıyla yapılan tahmindir; ücretsiz katmanda gerçek ödeme yoktur. Yalnızca toplamlar gösterilir.',
+    metric: 'Ölçüt',
+    thisMonth: (month: string) => `Bu ay (${month})`,
+    lastMonth: (month: string) => `Geçen ay (${month})`,
+    rows: {
+      tailorings: 'Başarılı uyarlama',
+      users: 'Kullanan kişi',
+      calls: 'Model çağrısı',
+      inputTokens: 'Girdi token',
+      outputTokens: 'Çıktı token',
+      thinkingTokens: 'Düşünme token',
+      costUsd: 'Tahmini toplam maliyet',
+      averageCostPerUserUsd: 'Kullanıcı başına ortalama maliyet',
     },
   },
   errors: {

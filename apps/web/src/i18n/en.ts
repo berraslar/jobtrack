@@ -43,6 +43,7 @@ export const en: Messages = {
     cvTailor: 'Tailor CV',
     profile: 'Profile',
     settings: 'Settings',
+    admin: 'Admin',
     logout: 'Sign out',
   },
   landing: {
@@ -560,7 +561,11 @@ export const en: Messages = {
       run: 'Tailor to the job',
       running: 'Tailoring…',
       elapsed: (s: number) =>
-        `${String(s)} s elapsed. This usually takes 5–20 seconds; if the model is busy, a backup model is used automatically.`,
+        `${String(s)} s elapsed. The posting is analysed first, then the CV is tailored; this usually takes 20–40 seconds. If the model is busy, a backup model is used automatically.`,
+      quota: (used: number, limit: number) =>
+        `You have used ${String(used)}/${String(limit)} tailorings this month.`,
+      quotaFull:
+        'You have used all your tailorings for this month; they renew at the start of next month.',
       needJob: 'Save the job posting first.',
       needMaster: 'Save your master CV first.',
       startManual: 'Start manually from master CV',
@@ -573,8 +578,12 @@ export const en: Messages = {
       score: 'Match score',
       masked: (n: number) => `${String(n)} personal details were masked before sending.`,
       model: (model: string) => `Model: ${model}`,
-      missing: 'Keywords in the posting but not in your CV',
-      missingNote: 'Add them to your CV only if you really have them.',
+      fallback: (model: string) =>
+        `The main model was busy, so this suggestion was made by a backup model (${model}); review it more carefully.`,
+      matched: 'Your skills that match the posting',
+      missing: 'Areas you could develop',
+      missingNote:
+        'Skills the posting asks for that your CV does not show. They were not added: add them yourself only if you really have them; otherwise they are worth learning.',
       changes: 'Changes made',
       warnings: 'Check these: they do not appear in your master CV',
       warningKinds: {
@@ -700,6 +709,24 @@ export const en: Messages = {
       submitting: 'Deleting…',
     },
   },
+  admin: {
+    title: 'Admin',
+    card: 'AI usage and cost',
+    note: 'Costs are estimates at paid-tier prices; on the free tier nothing is actually charged. Only totals are shown.',
+    metric: 'Metric',
+    thisMonth: (month: string) => `This month (${month})`,
+    lastMonth: (month: string) => `Last month (${month})`,
+    rows: {
+      tailorings: 'Successful tailorings',
+      users: 'Users',
+      calls: 'Model calls',
+      inputTokens: 'Input tokens',
+      outputTokens: 'Output tokens',
+      thinkingTokens: 'Thinking tokens',
+      costUsd: 'Estimated total cost',
+      averageCostPerUserUsd: 'Average cost per user',
+    },
+  },
   errors: {
     unexpected: 'Something went wrong.',
   },
@@ -732,6 +759,12 @@ export const enApiErrors: Partial<Record<string, string>> = {
   job_description_missing: 'Paste and save the job posting first.',
   master_cv_missing: 'Save your master CV first.',
   tailor_rate_limited: 'Too many tailoring requests in a short time. Try again in a minute.',
+  tailor_quota_exceeded:
+    'You have used all your tailorings for this month. Upgrade to Premium for more tailorings each month.',
+  job_description_too_long:
+    'The job posting is too long to tailor (at most 8,000 characters). Remove the unneeded parts and try again.',
+  master_cv_too_long:
+    'Your master CV is too long to tailor (at most 15,000 characters). Remove the unneeded parts and try again.',
   company_name_taken: 'A company with this name already exists.',
   company_has_applications: 'This company has applications. Delete the applications first.',
   cv_version_not_found: 'The selected CV version was not found.',

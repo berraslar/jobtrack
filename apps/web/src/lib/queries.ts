@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  adminAiUsageSchema,
+  aiQuotaSchema,
   aiStatusSchema,
   jobDescriptionSchema,
   masterCvImportSchema,
@@ -56,6 +58,8 @@ export const keys = {
   stats: ['applications', 'stats'] as const,
   masterCv: ['master-cv'] as const,
   aiStatus: ['ai-status'] as const,
+  aiQuota: ['ai-quota'] as const,
+  adminAiUsage: ['admin-ai-usage'] as const,
   jobDescription: (applicationId: string) => ['applications', 'job', applicationId] as const,
   tailoredCvs: (applicationId: string) => ['applications', 'tailored', applicationId] as const,
 };
@@ -452,8 +456,18 @@ export function useAiStatus() {
   });
 }
 
-/** Taslak üretir; sunucu kaydetmez, önbellek de değişmez. */
+/** FR-25: bu ayki uyarlama hakkı. */
+export function useAiQuota(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.aiQuota,
+    queryFn: () => api('/ai/quota', { schema: aiQuotaSchema }),
+    enabled,
+  });
+}
+
+/** Taslak üretir; sunucu kaydetmez. Kota her denemeden sonra yeniden okunur (FR-25). */
 export function useTailor(applicationId: string) {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: TailorRequest) =>
       api(`/applications/${applicationId}/tailor`, {
@@ -461,6 +475,16 @@ export function useTailor(applicationId: string) {
         body,
         schema: tailorDraftSchema,
       }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.aiQuota }),
+  });
+}
+
+/** FR-26: yönetici özeti; yönetici değilse sunucu 404 döner. */
+export function useAdminAiUsage() {
+  return useQuery({
+    queryKey: keys.adminAiUsage,
+    queryFn: () => api('/admin/ai-usage', { schema: adminAiUsageSchema }),
+    retry: false,
   });
 }
 

@@ -58,6 +58,9 @@ export interface GeminiOptions {
   maxWaitMs?: number;
 }
 
+/** Yoğun ya da yanıt vermeyen model bu süre boyunca atlanır (son model hiç atlanmaz). */
+const BUSY_COOLDOWN_MS = 60_000;
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Google hata gövdesi (google.rpc.Status). Yalnızca kullandığımız alanlar. */
@@ -119,6 +122,11 @@ export class GeminiProvider implements CvTailorProvider {
   private readonly now: () => number;
 
   private readonly models: string[];
+  /**
+   * Yakın zamanda 503/500 veren ya da yanıt vermeyen modeller: soğuma bitene kadar (BUSY_COOLDOWN_MS)
+   * atlanır. Böylece 2. aşama ve aynı dakikadaki diğer istekler aynı modelde yeniden beklemez.
+   */
+  private readonly busyUntil = new Map<string, number>();
 
   constructor(private readonly options: GeminiOptions) {
     this.models = [...new Set([options.model, ...(options.fallbackModels ?? [])])];
@@ -181,6 +189,7 @@ export class GeminiProvider implements CvTailorProvider {
     const maxWait = this.options.maxWaitMs ?? 20_000;
     let index = 0;
     let invalidRetried = false;
+    const markBusy = (model: string) => this.busyUntil.set(model, this.now() + BUSY_COOLDOWN_MS);
 
     /** Yedek kalmayınca son modelde yapılan deneme sayısı (geri çekilme bunun üzerinden). */
     let attempt = 0;
@@ -188,8 +197,13 @@ export class GeminiProvider implements CvTailorProvider {
       const remaining = deadline - this.now();
       if (remaining <= 0) throw aiUnavailable();
       const model = this.models.at(index) ?? this.options.model;
-      const { url, body } = this.request(model, stage);
       const hasFallback = index < this.models.length - 1;
+      // Soğumadaki model hiç denenmeden atlanır; yedek kalmadıysa yine denenir.
+      if (hasFallback && (this.busyUntil.get(model) ?? 0) > this.now()) {
+        index++;
+        continue;
+      }
+      const { url, body } = this.request(model, stage);
       let res: Response;
       try {
         res = await this.fetch(url, {
@@ -204,6 +218,7 @@ export class GeminiProvider implements CvTailorProvider {
       } catch {
         // Zaman aşımı ya da ağ hatası: yedek model varsa ona geçilir.
         if (!hasFallback) throw aiUnavailable();
+        markBusy(model);
         index++;
         continue;
       }
@@ -234,8 +249,9 @@ export class GeminiProvider implements CvTailorProvider {
         if (res.status === 400 || res.status === 401 || res.status === 403) throw aiRejected();
         throw aiUnavailable();
       }
-      // Model yoğun: beklemeden sıradaki modele geçilir (kotalar model başınadır).
+      // Model yoğun (503/500/429): beklemeden sıradaki modele geçilir (kotalar model başınadır).
       if (hasFallback) {
+        if (!exhausted) markBusy(model);
         index++;
         continue;
       }

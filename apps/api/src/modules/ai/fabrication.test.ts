@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFabrication } from './fabrication.js';
+import { checkFabrication, checkSkills } from './fabrication.js';
 
 // ADR-0010 (7. madde): Ana CV'de olmayan tarih, süre ve şirket adları uyarı olarak döner.
 
@@ -85,5 +85,15 @@ describe('checkFabrication', () => {
     const started = performance.now();
     checkFabrication(evil, { masterCv: MASTER });
     expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
+describe('beceri uydurma denetimi (FR-24)', () => {
+  it('Ana CV’de geçmeyen becerileri bir kez uyarır; büyük/küçük harf ve Türkçe harfler önemsiz', () => {
+    const cv = '## Beceriler\nPython, React, İngilizce';
+    expect(checkSkills(['python', 'REACT', 'NLP', 'Firebase', 'nlp', 'ingilizce'], cv)).toEqual([
+      { kind: 'skill', text: 'NLP' },
+      { kind: 'skill', text: 'Firebase' },
+    ]);
   });
 });

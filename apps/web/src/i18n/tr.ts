@@ -573,6 +573,7 @@ export const tr = {
         date: 'Tarih',
         duration: 'Süre',
         company: 'Şirket',
+        skill: 'Beceri',
         placeholder: 'Bilinmeyen yer tutucu',
       },
       diff: 'Ana CV ile uyarlanmış CV arasındaki fark',

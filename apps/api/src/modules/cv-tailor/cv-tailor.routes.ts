@@ -77,7 +77,10 @@ export async function applicationTailorRoutes(
   app.post('/:id/tailor', async (request): Promise<TailorDraft> => {
     const { id } = idParamSchema.parse(request.params);
     const { extraMaskTerms, onePage } = tailorRequestSchema.parse(request.body);
-    return service.tailor(requireUserId(request), id, extraMaskTerms, onePage);
+    const draft = await service.tailor(requireUserId(request), id, extraMaskTerms, onePage);
+    // Yalnızca model adı loglanır; CV, ilan ya da çıktı loglanmaz (A09).
+    if (draft.fallback) request.log.warn({ model: draft.model }, 'ai_fallback_model_used');
+    return draft;
   });
 
   app.get('/:id/tailored-cvs', async (request): Promise<{ tailoredCvs: TailoredCv[] }> => {

@@ -300,7 +300,7 @@ function TailorCard({
   const tailor = useTailor(application.id);
   const [consent, setConsent] = useState(false);
   const [extraTerms, setExtraTerms] = useState('');
-  const [onePage, setOnePage] = useState(true);
+  const [onePage, setOnePage] = useState(false);
   const onePageId = useId();
   const [draft, setDraft] = useState<TailorDraft | null>(null);
   const consentId = useId();
@@ -320,6 +320,10 @@ function TailorCard({
       warnings: [],
       maskedCount: 0,
       model: '',
+      matchExplanation: '',
+      matchedSkills: [],
+      fallback: false,
+      language: 'tr',
     });
   };
 

@@ -53,21 +53,65 @@ export const TAILOR_LIMITS = {
   change: 300,
   extraMaskTerms: 20,
   extraMaskTerm: 120,
+  skills: 40,
+  items: 15,
+  bullets: 8,
+  bullet: 300,
+  short: 120,
+  summary: 800,
+  explanation: 400,
 } as const;
 
+const text = (max: number) => z.string().trim().min(1).max(max);
+const list = (max: number, itemMax: number) => z.array(text(itemMax)).max(max);
+
 /**
- * Modelin döndürmesi gereken sabit JSON şeması. Model çıktısı güvenilmeyen girdidir: bu şemadan
- * geçmeyen yanıt reddedilir; tanımsız alanlar da kabul edilmez.
+ * 1. aşama: ilan analizi (FR-24). Model çıktısı güvenilmeyen girdidir: şemadan geçmeyen yanıt
+ * reddedilir, tanımsız alan kabul edilmez.
  */
-export const tailorResultSchema = z.strictObject({
-  tailoredMarkdown: z.string().trim().min(1).max(MASTER_CV_MAX),
-  matchScore: z.number().int().min(0).max(100),
-  missingKeywords: z
-    .array(z.string().trim().min(1).max(TAILOR_LIMITS.keyword))
-    .max(TAILOR_LIMITS.missingKeywords),
-  changes: z.array(z.string().trim().min(1).max(TAILOR_LIMITS.change)).max(TAILOR_LIMITS.changes),
+export const jobAnalysisSchema = z.strictObject({
+  positionTitle: text(TAILOR_LIMITS.short),
+  requiredSkills: list(TAILOR_LIMITS.skills, TAILOR_LIMITS.keyword),
+  preferredSkills: list(TAILOR_LIMITS.skills, TAILOR_LIMITS.keyword),
+  keywords: list(TAILOR_LIMITS.skills, TAILOR_LIMITS.keyword),
+  responsibilities: list(TAILOR_LIMITS.items, TAILOR_LIMITS.bullet),
+  seniority: z.enum(['intern', 'junior', 'mid', 'senior', 'lead', 'unknown']),
+  language: z.enum(['tr', 'en']),
 });
-export type TailorResult = z.infer<typeof tailorResultSchema>;
+export type JobAnalysis = z.infer<typeof jobAnalysisSchema>;
+
+/**
+ * 2. aşama: modelin yazdığı CV parçaları (FR-24). Ad, iletişim ve eğitim modelden alınmaz; sunucu
+ * bunları Ana CV'den aynen ekleyip Markdown'ı kendisi kurar.
+ */
+export const tailorOutputSchema = z.strictObject({
+  ozet: text(TAILOR_LIMITS.summary),
+  deneyim: z
+    .array(
+      z.strictObject({
+        baslik: text(TAILOR_LIMITS.short),
+        sirket: z.string().trim().max(TAILOR_LIMITS.short),
+        tarih: z.string().trim().max(TAILOR_LIMITS.short),
+        maddeler: list(TAILOR_LIMITS.bullets, TAILOR_LIMITS.bullet),
+      }),
+    )
+    .max(TAILOR_LIMITS.items),
+  projeler: z
+    .array(
+      z.strictObject({
+        ad: text(TAILOR_LIMITS.short),
+        maddeler: list(TAILOR_LIMITS.bullets, TAILOR_LIMITS.bullet),
+      }),
+    )
+    .max(TAILOR_LIMITS.items),
+  beceriler: list(TAILOR_LIMITS.skills, TAILOR_LIMITS.keyword),
+  eslesen_beceriler: list(TAILOR_LIMITS.skills, TAILOR_LIMITS.keyword),
+  eksik_beceriler: list(TAILOR_LIMITS.missingKeywords, TAILOR_LIMITS.keyword),
+  uyum_puani: z.number().int().min(0).max(100),
+  uyum_aciklamasi: text(TAILOR_LIMITS.explanation),
+  degisiklikler: list(TAILOR_LIMITS.changes, TAILOR_LIMITS.change),
+});
+export type TailorOutput = z.infer<typeof tailorOutputSchema>;
 
 /** Uyarlama isteği. Gönderim için her istekte açık onay gerekir (ADR-0010, 1. madde). */
 export const tailorRequestSchema = z.strictObject({
@@ -76,24 +120,34 @@ export const tailorRequestSchema = z.strictObject({
     .array(z.string().trim().min(2).max(TAILOR_LIMITS.extraMaskTerm))
     .max(TAILOR_LIMITS.extraMaskTerms)
     .default([]),
-  /** Uyarlanmış CV tek A4 sayfaya sığacak uzunlukta istenir (varsayılan açık). */
-  onePage: z.boolean().default(true),
+  /** Uyarlanmış CV tek A4 sayfaya sığacak uzunlukta istenir (varsayılan kapalı). */
+  onePage: z.boolean().default(false),
 });
 export type TailorRequest = z.input<typeof tailorRequestSchema>;
 
-/** Ana CV'de olmayan tarih, süre, şirket adı ya da modelin uydurduğu yer tutucu. */
+/** Ana CV'de olmayan tarih, süre, şirket adı, beceri ya da modelin uydurduğu yer tutucu. */
 export const fabricationWarningSchema = z.strictObject({
-  kind: z.enum(['date', 'duration', 'company', 'placeholder']),
+  kind: z.enum(['date', 'duration', 'company', 'skill', 'placeholder']),
   text: z.string(),
 });
 export type FabricationWarning = z.infer<typeof fabricationWarningSchema>;
 
 /** Uyarlama taslağı: kaydedilmez, kullanıcı inceleyip düzenler. */
-export const tailorDraftSchema = tailorResultSchema.extend({
+export const tailorDraftSchema = z.strictObject({
+  tailoredMarkdown: text(MASTER_CV_MAX),
+  matchScore: z.number().int().min(0).max(100),
+  matchExplanation: z.string(),
+  matchedSkills: z.array(z.string()),
+  /** İlanda istenen ama CV'de olmayan beceriler: kullanıcıya öneri, CV'ye eklenmez. */
+  missingKeywords: z.array(z.string()),
+  changes: z.array(z.string()),
   warnings: z.array(fabricationWarningSchema),
   /** Gönderimden önce maskelenen kişisel bilgi sayısı. */
   maskedCount: z.number().int().min(0),
   model: z.string(),
+  /** Ana model yanıt vermediği için yedek modelle üretildi. */
+  fallback: z.boolean(),
+  language: jobAnalysisSchema.shape.language,
 });
 export type TailorDraft = z.infer<typeof tailorDraftSchema>;
 
@@ -117,8 +171,8 @@ export const tailoredCvListSchema = z.strictObject({ tailoredCvs: z.array(tailor
 export const tailoredCvCreateSchema = z.strictObject({
   markdown: z.string().trim().min(1, { error: 'CV boş olamaz.' }).max(MASTER_CV_MAX),
   matchScore: z.number().int().min(0).max(100).nullable().default(null),
-  missingKeywords: tailorResultSchema.shape.missingKeywords.default([]),
-  changes: tailorResultSchema.shape.changes.default([]),
+  missingKeywords: list(TAILOR_LIMITS.missingKeywords, TAILOR_LIMITS.keyword).default([]),
+  changes: list(TAILOR_LIMITS.changes, TAILOR_LIMITS.change).default([]),
   model: z.string().trim().max(100).nullable().default(null),
 });
 export type TailoredCvCreate = z.input<typeof tailoredCvCreateSchema>;

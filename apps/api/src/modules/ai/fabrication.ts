@@ -1,7 +1,7 @@
 import type { FabricationWarning } from '@jobtrack/shared';
 
 // ADR-0010 (7. madde): model çıktısı güvenilmeyen girdidir. Geri yerleştirmeden sonra çıktıdaki
-// tarihler, süre ifadeleri ve şirket adları Ana CV ile karşılaştırılır; Ana CV'de geçmeyenler
+// tarihler, süre ifadeleri, şirket adları ve beceriler Ana CV ile karşılaştırılır; Ana CV'de geçmeyenler
 // uyarı olarak döner. Denetim sezgiseldir: amaç kullanıcının gözden kaçırmamasıdır, kanıt değildir.
 
 const MAX_WARNINGS = 30;
@@ -112,4 +112,22 @@ export function checkFabrication(
   }
 
   return warnings;
+}
+
+/**
+ * FR-24: modelin "CV'de var" dediği beceriler Ana CV'de geçmiyorsa uyarı. Modelin ilan terimiyle
+ * yeniden adlandırdığı beceri ("ML" → "machine learning") de uyarı verir: kullanıcı gözden geçirir.
+ */
+export function checkSkills(skills: string[], masterCv: string): FabricationWarning[] {
+  const source = normalize(masterCv);
+  const seen = new Set<string>();
+  return skills
+    .filter((skill) => {
+      const name = normalize(skill);
+      if (!name || seen.has(name) || source.includes(name)) return false;
+      seen.add(name);
+      return true;
+    })
+    .slice(0, MAX_WARNINGS)
+    .map((skill) => ({ kind: 'skill' as const, text: skill.trim() }));
 }

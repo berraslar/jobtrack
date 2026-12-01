@@ -1,6 +1,21 @@
-import { tailorResultSchema, type TailorResult } from '@jobtrack/shared';
-import { RESPONSE_SCHEMA, systemInstruction, userPrompt } from './prompt.js';
 import {
+  jobAnalysisSchema,
+  tailorOutputSchema,
+  type JobAnalysis,
+  type TailorOutput,
+} from '@jobtrack/shared';
+import type { ZodType } from 'zod';
+import {
+  ANALYZE_INSTRUCTION,
+  ANALYZE_SCHEMA,
+  TAILOR_SCHEMA,
+  analyzePrompt,
+  tailorInstruction,
+  tailorPrompt,
+} from './prompt.js';
+import {
+  type AnalyzeInput,
+  type CallUsage,
   aiInvalidResponse,
   aiModelNotFound,
   aiRateLimited,
@@ -8,6 +23,7 @@ import {
   aiUnavailable,
   type CvTailorProvider,
   type TailorInput,
+  type UsageSink,
 } from './provider.js';
 
 // ADR-0010 (4. ve 5. madde): Gemini generateContent çağrısı.
@@ -15,8 +31,11 @@ import {
 // - Anahtar URL'de değil `x-goog-api-key` başlığında gider; adres loglansa da sızmaz (A02, A04).
 // - 503 / 500 / zaman aşımı / ağ hatasında beklemeden sıradaki yedek modele geçilir; yedek
 //   kalmayınca ya da 429 / RESOURCE_EXHAUSTED'da üstel geri çekilmeyle yeniden denenir (A10).
-// - Düşünme düzeyi "medium": "low" ilanı yüzeysel çözümlüyordu. Ölçüm (2026-12-01, hydrogen):
-//   low ~12 sn, medium ~24 sn, high ~31 sn; istek zaman aşımı buna göre 60 sn.
+// - FR-24: iki aşama. İlan analizi kolay bir çıkarımdır: düşünme "low". Uyarlama "medium": "low"
+//   ilanı yüzeysel çözümlüyordu. Ölçüm (2026-12-01, hydrogen): low ~12 sn, medium ~24 sn, high
+//   ~31 sn; istek zaman aşımı buna göre 60 sn.
+// - Şemaya uymayan yanıt aynı modelle bir kez daha istenir; yine uymazsa kullanıcıya anlaşılır hata.
+// - FR-26: her yanıtın token kullanımı (usageMetadata), yanıt geçersiz olsa da raporlanır.
 // - İstek ve yanıt gövdeleri hiçbir yerde loglanmaz (A09).
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -52,7 +71,25 @@ interface GoogleError {
 interface GenerateResponse {
   candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
   promptFeedback?: { blockReason?: string };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+  };
 }
+
+/** Bir aşamanın çağrı ayarları. */
+interface Stage<T> {
+  name: CallUsage['stage'];
+  instruction: string;
+  prompt: string;
+  schema: object;
+  validator: ZodType<T>;
+  thinkingLevel: 'low' | 'medium' | 'high';
+}
+
+const tokens = (value: number | undefined) =>
+  Number.isInteger(value) && (value ?? 0) > 0 ? (value ?? 0) : 0;
 
 /** "30s", "1.5s" → milisaniye. */
 function retryDelayMs(body: GoogleError): number | undefined {
@@ -90,27 +127,56 @@ export class GeminiProvider implements CvTailorProvider {
     this.now = options.now ?? Date.now;
   }
 
-  private request(model: string, input: TailorInput) {
+  analyze(input: AnalyzeInput, onUsage: UsageSink): Promise<JobAnalysis> {
+    return this.generate(
+      {
+        name: 'analyze',
+        instruction: ANALYZE_INSTRUCTION,
+        prompt: analyzePrompt(input),
+        schema: ANALYZE_SCHEMA,
+        validator: jobAnalysisSchema,
+        thinkingLevel: 'low',
+      },
+      onUsage,
+    );
+  }
+
+  tailor(input: TailorInput, onUsage: UsageSink): Promise<TailorOutput> {
+    return this.generate(
+      {
+        name: 'tailor',
+        instruction: tailorInstruction(input),
+        prompt: tailorPrompt(input),
+        schema: TAILOR_SCHEMA,
+        validator: tailorOutputSchema,
+        thinkingLevel: 'medium',
+      },
+      onUsage,
+    );
+  }
+
+  private request<T>(model: string, stage: Stage<T>) {
     return {
       url: `${ENDPOINT}/${encodeURIComponent(model)}:generateContent`,
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction(input) }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt(input) }] }],
+        systemInstruction: { parts: [{ text: stage.instruction }] },
+        contents: [{ role: 'user', parts: [{ text: stage.prompt }] }],
         generationConfig: {
           temperature: 0.2,
           responseMimeType: 'application/json',
-          responseSchema: RESPONSE_SCHEMA,
-          thinkingConfig: { thinkingLevel: 'medium' },
+          responseSchema: stage.schema,
+          thinkingConfig: { thinkingLevel: stage.thinkingLevel },
         },
       }),
     };
   }
 
-  async tailor(input: TailorInput): Promise<TailorResult & { model: string }> {
+  private async generate<T>(stage: Stage<T>, onUsage: UsageSink): Promise<T> {
     const maxAttempts = this.options.maxAttempts ?? 3;
     const deadline = this.now() + (this.options.deadlineMs ?? 110_000);
     const maxWait = this.options.maxWaitMs ?? 20_000;
     let index = 0;
+    let invalidRetried = false;
 
     /** Yedek kalmayınca son modelde yapılan deneme sayısı (geri çekilme bunun üzerinden). */
     let attempt = 0;
@@ -118,7 +184,7 @@ export class GeminiProvider implements CvTailorProvider {
       const remaining = deadline - this.now();
       if (remaining <= 0) throw aiUnavailable();
       const model = this.models.at(index) ?? this.options.model;
-      const { url, body } = this.request(model, input);
+      const { url, body } = this.request(model, stage);
       const hasFallback = index < this.models.length - 1;
       let res: Response;
       try {
@@ -136,8 +202,23 @@ export class GeminiProvider implements CvTailorProvider {
         continue;
       }
 
-      if (res.ok)
-        return { ...this.parse(await readJson<GenerateResponse>(res)), model: `gemini:${model}` };
+      if (res.ok) {
+        const response = await readJson<GenerateResponse>(res);
+        const usage = response?.usageMetadata;
+        onUsage({
+          stage: stage.name,
+          model: `gemini:${model}`,
+          fallback: index > 0,
+          inputTokens: tokens(usage?.promptTokenCount),
+          outputTokens: tokens(usage?.candidatesTokenCount),
+          thinkingTokens: tokens(usage?.thoughtsTokenCount),
+        });
+        const parsed = this.parse(response, stage.validator);
+        if (parsed !== undefined) return parsed;
+        if (invalidRetried) throw aiInvalidResponse();
+        invalidRetried = true;
+        continue;
+      }
 
       const error = (await readJson<GoogleError>(res)) ?? {};
       const exhausted = res.status === 429 || error.error?.status === 'RESOURCE_EXHAUSTED';
@@ -167,20 +248,17 @@ export class GeminiProvider implements CvTailorProvider {
     }
   }
 
-  /** Yanıt güvenilmeyen girdidir: şemadan geçmeyen her şey reddedilir. */
-  private parse(response: GenerateResponse | undefined): TailorResult {
-    if (!response || response.promptFeedback?.blockReason) throw aiInvalidResponse();
+  /** Yanıt güvenilmeyen girdidir: şemadan geçmeyen her şey reddedilir (undefined). */
+  private parse<T>(response: GenerateResponse | undefined, validator: ZodType<T>): T | undefined {
+    if (!response || response.promptFeedback?.blockReason) return undefined;
     const candidate = response.candidates?.[0];
-    if (candidate?.finishReason && candidate.finishReason !== 'STOP') throw aiInvalidResponse();
+    if (candidate?.finishReason && candidate.finishReason !== 'STOP') return undefined;
     const text = candidate?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    let json: unknown;
     try {
-      json = JSON.parse(text);
+      const parsed = validator.safeParse(JSON.parse(text));
+      return parsed.success ? parsed.data : undefined;
     } catch {
-      throw aiInvalidResponse();
+      return undefined;
     }
-    const parsed = tailorResultSchema.safeParse(json);
-    if (!parsed.success) throw aiInvalidResponse();
-    return parsed.data;
   }
 }

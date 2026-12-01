@@ -34,6 +34,7 @@ const CvVersionsPage = named(() => import('./pages/cv/CvVersionsPage'), 'CvVersi
 const ProfilePage = named(() => import('./pages/profile/ProfilePage'), 'ProfilePage');
 const SettingsPage = named(() => import('./pages/settings/SettingsPage'), 'SettingsPage');
 const DashboardPage = named(() => import('./pages/dashboard/DashboardPage'), 'DashboardPage');
+const AdminPage = named(() => import('./pages/admin/AdminPage'), 'AdminPage');
 
 function Loading() {
   const { t } = useI18n();
@@ -141,6 +142,7 @@ function AppRoutes() {
         <Route path="pano" element={<DashboardPage />} />
         <Route path="ayarlar" element={<SettingsPage />} />
         <Route path="ayarlar/guvenlik" element={<Navigate to="/ayarlar" replace />} />
+        <Route path="yonetim" element={<AdminPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

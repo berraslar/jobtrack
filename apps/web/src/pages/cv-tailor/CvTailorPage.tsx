@@ -21,6 +21,7 @@ import { FileDropZone, preventStrayFileDrops } from '../../components/FileDropZo
 import { useI18n } from '../../i18n';
 import { downloadText, fileSlug } from '../../lib/download';
 import {
+  useAiQuota,
   useAiStatus,
   useApplications,
   useCreateTailoredCv,
@@ -310,6 +311,8 @@ function TailorCard({
   const hasJob = Boolean(job.data?.jobDescription?.trim());
   const hasMaster = masterText.trim() !== '';
   const enabled = status.data?.enabled === true;
+  const quota = useAiQuota(enabled);
+  const quotaFull = quota.data !== undefined && quota.data.used >= quota.data.limit;
 
   const startManual = () => {
     setDraft({
@@ -332,6 +335,14 @@ function TailorCard({
       {!enabled && status.data && <Alert tone="warning">{a.disabled}</Alert>}
       {!hasMaster && <p className="mb-3 text-sm text-ink-muted">{a.needMaster}</p>}
       {enabled && !hasJob && <p className="mb-3 text-sm text-ink-muted">{a.needJob}</p>}
+      {enabled && quota.data && (
+        // FR-25: kalan hak; kota ayrıca sunucuda denetlenir, sınır mesajı sunucudan gelir.
+        <p
+          className={`mb-1 text-sm font-semibold ${quotaFull ? 'rounded-lg bg-rose px-3 py-1.5' : 'text-ink-muted'}`}
+        >
+          {a.quota(quota.data.used, quota.data.limit)} {quotaFull && a.quotaFull}
+        </p>
+      )}
       {enabled && (
         <form
           className="mt-3 flex flex-col gap-4"
@@ -489,11 +500,20 @@ function DraftPanel({
               />
             </span>
           </div>
-          <div className="flex flex-col gap-1 text-xs text-ink-muted">
-            <p>{r.masked(draft.maskedCount)}</p>
-            <p>{r.model(draft.model)}</p>
+          <div className="flex flex-col gap-2">
+            {draft.matchExplanation && <p className="text-sm">{draft.matchExplanation}</p>}
+            <div className="flex flex-col gap-1 text-xs text-ink-muted">
+              <p>{r.masked(draft.maskedCount)}</p>
+              <p>{r.model(draft.model)}</p>
+            </div>
           </div>
         </div>
+      )}
+
+      {draft.fallback && (
+        <p role="note" className="rounded-lg bg-butter px-4 py-2 text-xs font-semibold">
+          {r.fallback(draft.model)}
+        </p>
       )}
 
       {draft.warnings.length > 0 && (
@@ -509,23 +529,39 @@ function DraftPanel({
         </Alert>
       )}
 
+      {fromAi && draft.matchedSkills.length > 0 && (
+        <div>
+          <h4 className="mb-2 text-sm font-semibold">{r.matched}</h4>
+          <ul className="flex flex-wrap gap-1.5">
+            {draft.matchedSkills.map((skill) => (
+              <li
+                key={skill}
+                className="rounded-full bg-mint px-2.5 py-0.5 text-[0.8125rem] font-semibold"
+              >
+                {skill}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {fromAi && (draft.missingKeywords.length > 0 || draft.changes.length > 0) && (
         <div className="grid gap-5 lg:grid-cols-2">
           {draft.missingKeywords.length > 0 && (
-            <div>
+            <section aria-label={r.missing} className="rounded-xl bg-peach/50 p-4">
               <h4 className="mb-1 text-sm font-semibold">{r.missing}</h4>
               <p className="mb-2 text-xs text-ink-muted">{r.missingNote}</p>
               <ul className="flex flex-wrap gap-1.5">
                 {draft.missingKeywords.map((keyword) => (
                   <li
                     key={keyword}
-                    className="rounded-full bg-peach px-2.5 py-0.5 text-[0.8125rem] font-semibold"
+                    className="rounded-full bg-surface px-2.5 py-0.5 text-[0.8125rem] font-semibold"
                   >
                     {keyword}
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
           {draft.changes.length > 0 && (
             <div>

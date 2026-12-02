@@ -2,11 +2,13 @@ import { useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
 import {
   loginResponseSchema,
+  LEGAL_VERSION,
   PASSWORD_MIN_LENGTH,
   registerRequestSchema,
   type EmailCodeTiming,
 } from '@jobtrack/shared';
 import { EmailCodeStep } from '../components/EmailCodeStep';
+import { TermsCheckbox } from '../components/TermsCheckbox';
 import { Alert, Button, Field, LINK } from '../components/ui';
 import { useI18n } from '../i18n';
 import { api, ApiError, formText } from '../lib/api';
@@ -17,7 +19,11 @@ export function RegisterPage() {
   const { t, locale, errorMessage, issueMessage } = useI18n();
   const signedIn = useSignedIn();
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    password?: string;
+    acceptTerms?: string;
+  }>({});
   const [pending, setPending] = useState(false);
   const [emailTiming, setEmailTiming] = useState<EmailCodeTiming | null>(null);
 
@@ -29,6 +35,10 @@ export function RegisterPage() {
       email: formText(event.currentTarget, 'email'),
       password: formText(event.currentTarget, 'password'),
       locale,
+      acceptTerms: (
+        event.currentTarget.elements.namedItem('acceptTerms') as HTMLInputElement | null
+      )?.checked,
+      termsVersion: LEGAL_VERSION,
     });
     if (!parsed.success) {
       const firstError = (field: string) => {
@@ -37,7 +47,12 @@ export function RegisterPage() {
       };
       const email = firstError('email');
       const password = firstError('password');
-      setFieldErrors({ ...(email ? { email } : {}), ...(password ? { password } : {}) });
+      const acceptTerms = firstError('acceptTerms');
+      setFieldErrors({
+        ...(email ? { email } : {}),
+        ...(password ? { password } : {}),
+        ...(acceptTerms ? { acceptTerms } : {}),
+      });
       return;
     }
     setFieldErrors({});
@@ -94,6 +109,7 @@ export function RegisterPage() {
           hint={t.register.passwordHint(PASSWORD_MIN_LENGTH)}
           {...(fieldErrors.password ? { error: fieldErrors.password } : {})}
         />
+        <TermsCheckbox error={fieldErrors.acceptTerms} />
         <Button type="submit" disabled={pending}>
           {pending ? t.register.submitting : t.register.submit}
         </Button>

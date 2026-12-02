@@ -15,6 +15,7 @@ export const ME = {
   locale: 'tr' as const,
   csrfToken: 'csrf-123',
   isAdmin: false,
+  termsAccepted: true,
 };
 
 export type Handler = (init: RequestInit | undefined, url: URL) => Response;

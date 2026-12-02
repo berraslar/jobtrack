@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LanguageSelect } from '../components/LanguageSelect';
+import { LegalLinks } from '../components/LegalLinks';
 import { Aurora, FOCUS_RING, SHEET, Wordmark } from '../components/ui';
 
 /** Giriş ve kayıt: ışık lekelerinin üstünde tek bir beyaz yaprak; ad ve dil seçimi yaprağın üstünde. */
@@ -18,6 +19,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <LanguageSelect />
         </div>
         <div className={`${SHEET} rise px-6 pt-8 pb-9 sm:px-9`}>{children}</div>
+        <LegalLinks className="mt-5" />
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from '@jobtrack/shared';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME as BASE_ME, body, mockApi, renderAt, unauthorized } from './test/utils';
@@ -152,9 +153,14 @@ describe('kayıt formu', () => {
     fireEvent.change(screen.getByLabelText('Parola'), {
       target: { value: 'cok-guvenli-parola-2026' },
     });
+    fireEvent.click(screen.getByLabelText(/okudum/));
     fireEvent.click(screen.getByRole('button', { name: 'Hesap oluştur' }));
 
     expect(await screen.findByRole('heading', { name: 'E-postanızı doğrulayın' })).toBeDefined();
+    expect(body(calls.find((c) => c.key === 'POST /api/auth/register'))).toMatchObject({
+      acceptTerms: true,
+      termsVersion: LEGAL_VERSION,
+    });
     expect(screen.getByText(/zaten bir hesabı varsa kod yerine/)).toBeDefined();
     fireEvent.change(screen.getByLabelText('E-posta kodu'), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Doğrula' }));

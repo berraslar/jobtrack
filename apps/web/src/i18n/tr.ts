@@ -712,6 +712,34 @@ export const tr = {
       submitting: 'Siliniyor…',
     },
   },
+  legal: {
+    nav: 'Yasal metinler',
+    titles: {
+      privacy: 'Gizlilik Politikası',
+      kvkk: 'KVKK Aydınlatma Metni',
+      terms: 'Kullanım Koşulları',
+      cookies: 'Çerez Politikası',
+    },
+    pendingReview:
+      'Hukuki inceleme bekliyor. Bu metin taslaktır; yürürlüğe girmeden önce avukat tarafından incelenecektir.',
+    turkishOnly: 'Bu metinler yalnızca Türkçedir.',
+    version: (version: string) => `Sürüm: ${version}`,
+    home: 'JobTrack ana sayfası',
+    accept: {
+      before: '',
+      terms: 'Kullanım Koşulları',
+      middle: '’nı ve ',
+      kvkk: 'KVKK Aydınlatma Metni',
+      after: '’ni okudum.',
+      newTab: '(yeni sekmede açılır)',
+    },
+    gate: {
+      title: 'Koşullar güncellendi',
+      intro:
+        'Devam etmeden önce güncel Kullanım Koşulları ve KVKK Aydınlatma Metni’ni okuduğunu onayla.',
+      submit: 'Onayla ve devam et',
+    },
+  },
   pulse: {
     card: 'İlan Nabzı',
     intro: 'Bu ilanı kaydeden ve İlan Nabzı’nı açan kişilerin aşamaları; anonim ve toplu.',

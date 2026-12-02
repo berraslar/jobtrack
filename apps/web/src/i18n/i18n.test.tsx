@@ -37,6 +37,7 @@ describe('dil seçimi (FR-16)', () => {
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'cok-guvenli-parola-2026' },
     });
+    fireEvent.click(screen.getByLabelText(/I have read the/));
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() => {
       expect(body(calls.find((c) => c.key === 'POST /api/auth/register'))).toMatchObject({

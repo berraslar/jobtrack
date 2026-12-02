@@ -617,7 +617,11 @@ describe('takip işareti (FR-11) ve ayarlar', () => {
 
   it('gün sayısı kullanıcı ayarıyla değişir; geçersiz değer reddedilir', async () => {
     const user = await newUser();
-    expect(await json(user, 'GET', '/api/settings')).toEqual({ followUpDays: 14, locale: 'tr' });
+    expect(await json(user, 'GET', '/api/settings')).toEqual({
+      followUpDays: 14,
+      locale: 'tr',
+      pulseOptIn: false,
+    });
     const created = await createApplication(user, {
       companyName: 'Ayar',
       positionTitle: 'X',
@@ -631,6 +635,7 @@ describe('takip işareti (FR-11) ve ayarlar', () => {
     expect(await json(user, 'PATCH', '/api/settings', { followUpDays: 30 })).toEqual({
       followUpDays: 30,
       locale: 'tr',
+      pulseOptIn: false,
     });
     expect(
       (await json<ApplicationDetail>(user, 'GET', `/api/applications/${created.id}`)).needsFollowUp,
@@ -643,6 +648,7 @@ describe('takip işareti (FR-11) ve ayarlar', () => {
     expect(await json(await newUser(), 'GET', '/api/settings')).toEqual({
       followUpDays: 14,
       locale: 'tr',
+      pulseOptIn: false,
     });
   });
 
@@ -652,6 +658,7 @@ describe('takip işareti (FR-11) ve ayarlar', () => {
     expect(await json(user, 'PATCH', '/api/settings', { locale: 'en' })).toEqual({
       followUpDays: 14,
       locale: 'en',
+      pulseOptIn: false,
     });
     expect(await json(user, 'GET', '/api/auth/me')).toMatchObject({ locale: 'en' });
     expect((await user.request('PATCH', '/api/settings', { locale: 'de' })).statusCode).toBe(400);

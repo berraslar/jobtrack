@@ -37,6 +37,8 @@ export type ApplicationValues = Partial<
     | 'salaryExpectation'
     | 'appliedAt'
     | 'notes'
+    | 'testType'
+    | 'testCompletedAt'
   >
 >;
 
@@ -56,6 +58,8 @@ const applicationColumns = {
   appliedAt: applications.appliedAt,
   archivedAt: applications.archivedAt,
   notes: applications.notes,
+  testType: applications.testType,
+  testCompletedAt: applications.testCompletedAt,
   createdAt: applications.createdAt,
   updatedAt: applications.updatedAt,
 };

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { settingsUpdateSchema, type Settings } from '@jobtrack/shared';
 import { withUserTx, type Db, type Tx } from '../../db/client.js';
@@ -10,12 +10,20 @@ import { requireUserId } from '../../lib/http.js';
 
 async function readSettings(tx: Tx, userId: string): Promise<Settings> {
   const rows = await tx
-    .select({ followUpDays: users.followUpDays, locale: users.locale })
+    .select({
+      followUpDays: users.followUpDays,
+      locale: users.locale,
+      pulseOptInAt: users.pulseOptInAt,
+    })
     .from(users)
     .where(eq(users.id, userId));
   const row = rows[0];
   if (!row) throw notFound();
-  return row;
+  return {
+    followUpDays: row.followUpDays,
+    locale: row.locale,
+    pulseOptIn: row.pulseOptInAt !== null,
+  };
 }
 
 export async function settingsRoutes(app: FastifyInstance, opts: { db: Db }) {
@@ -33,6 +41,12 @@ export async function settingsRoutes(app: FastifyInstance, opts: { db: Db }) {
         .set({
           ...(input.followUpDays !== undefined ? { followUpDays: input.followUpDays } : {}),
           ...(input.locale !== undefined ? { locale: input.locale } : {}),
+          // FR-27: açık rıza anı saklanır; zaten açıksa ilk rıza anı korunur, kapatınca silinir.
+          ...(input.pulseOptIn !== undefined
+            ? {
+                pulseOptInAt: input.pulseOptIn ? sql`coalesce(${users.pulseOptInAt}, now())` : null,
+              }
+            : {}),
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId));

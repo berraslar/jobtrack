@@ -34,6 +34,8 @@ export function toApplication(row: repo.ApplicationRow): Application {
     appliedAt: row.appliedAt,
     archivedAt: iso(row.archivedAt),
     notes: row.notes,
+    testType: row.testType,
+    testCompletedAt: iso(row.testCompletedAt),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     lastActivityAt: new Date(row.lastActivityMs).toISOString(),
@@ -105,6 +107,7 @@ export class ApplicationService {
         salaryExpectation: input.salaryExpectation ?? null,
         appliedAt: input.appliedAt ?? null,
         notes: input.notes ?? null,
+        testType: input.testType ?? null,
       });
       return this.detail(tx, id);
     });
@@ -114,7 +117,16 @@ export class ApplicationService {
     return withUserTx(this.db, userId, async (tx) => {
       if (input.companyId) await this.requireCompany(tx, input.companyId);
       if (input.cvVersionId) await this.requireCvVersion(tx, input.cvVersionId);
-      if (!(await repo.updateApplication(tx, id, withoutUndefined(input)))) throw notFound();
+      const { testCompleted, ...fields } = input;
+      // FR-27: "Testi tamamladım" zamanı sunucudan; ilk işaretleme anı korunur.
+      let testCompletedAt: Date | null | undefined;
+      if (testCompleted === false) testCompletedAt = null;
+      else if (testCompleted) {
+        const current = await repo.getApplication(tx, id, this.now());
+        testCompletedAt = current?.testCompletedAt ?? this.now();
+      }
+      const values = withoutUndefined({ ...fields, testCompletedAt });
+      if (!(await repo.updateApplication(tx, id, values))) throw notFound();
       return this.detail(tx, id);
     });
   }

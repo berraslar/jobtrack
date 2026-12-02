@@ -39,6 +39,10 @@ export const WORK_MODES = ['office', 'hybrid', 'remote'] as const;
 export type WorkMode = (typeof WORK_MODES)[number];
 
 export const ACTIVITY_TYPES = ['interview', 'email', 'call', 'assignment'] as const;
+
+/** FR-27: "Ön eleme/test geldi" aşamasının türü (İlan Nabzı). */
+export const TEST_TYPES = ['english', 'technical', 'personality', 'other'] as const;
+export type TestType = (typeof TEST_TYPES)[number];
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 // FR-16: arayüz dilleri. Varsayılan Türkçedir (veritabanındaki varsayılanla aynı).
@@ -266,6 +270,7 @@ const applicationFields = {
   salaryExpectation: optionalText(100, 'Maaş beklentisi'),
   appliedAt: isoDate.nullable().optional(),
   notes: optionalText(10_000, 'Notlar'),
+  testType: z.enum(TEST_TYPES).nullable().optional(),
 };
 
 /**
@@ -280,7 +285,12 @@ export type ApplicationCreate = z.infer<typeof applicationCreateSchema>;
 
 /** Aşama bu uçla değişmez (FR-06: geçmişli değişiklik ayrı uçtadır). */
 export const applicationUpdateSchema = z
-  .strictObject({ companyId: z.uuid(), ...applicationFields })
+  .strictObject({
+    companyId: z.uuid(),
+    ...applicationFields,
+    /** FR-27: "Testi tamamladım". Zamanı sunucu yazar; istemci tarih veremez. */
+    testCompleted: z.boolean(),
+  })
   .partial();
 export type ApplicationUpdate = z.infer<typeof applicationUpdateSchema>;
 
@@ -317,6 +327,8 @@ export const applicationSchema = z.strictObject({
   appliedAt: isoDate.nullable(),
   archivedAt: z.iso.datetime().nullable(),
   notes: z.string().nullable(),
+  testType: z.enum(TEST_TYPES).nullable(),
+  testCompletedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   /** Son temas: başvuru tarihi, son aşama değişikliği veya son etkinlikten en yenisi. */
@@ -381,6 +393,8 @@ export const settingsSchema = z.strictObject({
   followUpDays: z.number().int().min(1).max(365),
   /** FR-16: arayüz dili; dışa aktarılan CSV ve takvim de bu dilde olur. */
   locale: localeSchema,
+  /** FR-27: İlan Nabzı'na katılım (açık rıza). */
+  pulseOptIn: z.boolean(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -394,8 +408,9 @@ export const settingsUpdateSchema = z
       .max(365, { error: 'En fazla 365 gün olabilir.' })
       .optional(),
     locale: localeSchema.optional(),
+    pulseOptIn: z.boolean().optional(),
   })
-  .refine((value) => value.followUpDays !== undefined || value.locale !== undefined, {
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
     error: 'Değiştirilecek bir ayar girin.',
   });
 export type SettingsUpdate = z.infer<typeof settingsUpdateSchema>;

@@ -57,7 +57,10 @@ export interface TestDatabase {
  * böylece RLS ve yetkiler sahte değil, gerçek veritabanında test edilir.
  */
 export async function startTestDatabase(): Promise<TestDatabase> {
-  const container = await new PostgreSqlContainer('postgres:18-alpine')
+  const container = await new PostgreSqlContainer(
+    // Üretimdeki infra/postgres/Dockerfile ile aynı resmî taban (digest'e sabit).
+    'postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71',
+  )
     .withDatabase('jobtrack')
     .withUsername('jobtrack_admin')
     .withPassword('test-admin')

@@ -19,7 +19,7 @@ Kullanıcılar aynı ilana başvuran diğer kişilerin genel olarak ne yaşadı�
    - Yalnızca rıza vermiş (`users.pulse_opt_in_at`) kullanıcılar sayılır; **istatistiği de yalnızca rıza vermiş kullanıcılar görür** (göster-katıl).
    - En az 3 farklı katılımcı yoksa fonksiyon hiçbir şey döndürmez (sayı da dahil).
    - 1–2 kişilik her hücre ve yüzde "az sayıda" olarak döner.
-   - Her kullanıcı bir ilana bir kez sayılır (en ileri aşamadaki başvurusu).
+   - Her kullanıcı bir ilana bir kez sayılır (aynı ilana birden fazla başvurusu varsa en son güncelleneni).
    - Kesin tarih yok: aralıklar ("bu hafta", "1–2 hafta", "2–4 hafta", "1+ ay", "10+ gün yanıt yok").
    - Son 24 saatteki değişiklikler sayılmaz (tanıdığın birinin anlık değişikliğini istatistikte görme saldırısına karşı).
    - Çıktıda kimlik, e-posta, kullanıcı/başvuru kimliği, CV, not, maaş yoktur.

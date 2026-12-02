@@ -2,10 +2,12 @@ import {
   ACTIVITY_TYPES,
   APPLICATION_SOURCES,
   APPLICATION_STAGES,
+  TEST_TYPES,
   WORK_MODES,
   type Education,
   type Experience,
 } from '@jobtrack/shared';
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -39,6 +41,8 @@ export const users = pgTable('users', {
   // Varsayılan veritabanındadır (14 gün); ekleme sırasında verilmesi gerekmez.
   followUpDays: integer('follow_up_days').notNull().default(14),
   // FR-25: yalnızca veritabanından değiştirilir; varsayılan veritabanındadır.
+  /** FR-27: İlan Nabzı açık rızası; NULL = kapalı. */
+  pulseOptInAt: timestamptz('pulse_opt_in_at'),
   plan: text('plan', { enum: ['free', 'premium'] })
     .notNull()
     .default('free'),
@@ -178,6 +182,10 @@ export const applications = pgTable('applications', {
   notes: text('notes'),
   /** FR-23: ilan metni; liste yanıtlarına girmez. */
   jobDescription: text('job_description'),
+  /** FR-27: job_url'den veritabanında türetilir (job_key_of); yazılmaz. */
+  jobKey: text('job_key').generatedAlwaysAs(sql`job_key_of(job_url)`),
+  testType: text('test_type', { enum: TEST_TYPES }),
+  testCompletedAt: timestamptz('test_completed_at'),
   createdAt: timestamptz('created_at').notNull(),
   updatedAt: timestamptz('updated_at').notNull(),
 });

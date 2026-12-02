@@ -134,6 +134,8 @@ jobs:
           docker build -f apps/api/Dockerfile -t jobtrack-api:ci .
           docker build -f apps/web/Dockerfile -t jobtrack-web:ci .
           docker build -f apps/cv-parser/Dockerfile -t jobtrack-cv-parser:ci .
+          docker build -t jobtrack-postgres:ci infra/postgres
+          docker build -f infra/backup/Dockerfile -t jobtrack-backup:ci .
       - name: Trivy (API)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -152,6 +154,20 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: jobtrack-cv-parser:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Trivy (PostgreSQL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: jobtrack-postgres:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Trivy (yedekleme)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: jobtrack-backup:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'

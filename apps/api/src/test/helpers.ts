@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from '@jobtrack/shared';
 import { fileURLToPath } from 'node:url';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
@@ -6,6 +7,8 @@ import type { Mailer, MailMessage } from '../lib/mailer.js';
 import { runMigrations } from '../db/migrate.js';
 
 export const TEST_ORIGIN = 'http://localhost:8080';
+/** FR-28: kayıtta zorunlu onay. */
+export const TERMS = { acceptTerms: true, termsVersion: LEGAL_VERSION } as const;
 export const COOKIE_NAME = '__Host-session';
 export const DEVICE_COOKIE_NAME = '__Host-device';
 export const REGISTRATION_COOKIE_NAME = '__Host-registration';
@@ -166,7 +169,7 @@ export class TestAgent {
 
   /** Kayıt + kayıt kodunun doğrulanması (hesap ancak o zaman açılır); kayıt yanıtını döner. */
   async register(email: string, password: string): Promise<LightMyRequestResponse> {
-    const res = await this.request('POST', '/api/auth/register', { email, password });
+    const res = await this.request('POST', '/api/auth/register', { ...TERMS, email, password });
     if (res.statusCode !== 202) throw new Error(`kayıt başarısız: ${res.body}`);
     const verified = await this.request('POST', '/api/auth/register/verify', {
       code: lastEmailCode(email),

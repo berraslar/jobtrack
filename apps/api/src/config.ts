@@ -25,6 +25,11 @@ const envSchema = z
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
+    /**
+     * ADR-0014: verilirse kayıtlar bu dizinde günlük dosyalara yazılır ve 30 günden eskiler silinir.
+     * Verilmezse (geliştirme, test) stdout.
+     */
+    LOG_DIR: z.preprocess(emptyAsUndefined, z.string().startsWith('/').optional()),
 
     /** Uygulama rolüyle (jobtrack_app) bağlantı. RLS altında çalışır. */
     DATABASE_URL: z.url(),

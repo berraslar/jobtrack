@@ -5,14 +5,30 @@ import {
   recoveryCodeSchema,
   registerRequestSchema,
 } from './auth.js';
+import { LEGAL_VERSION } from './legal.js';
 
 describe('registerRequestSchema', () => {
   it('e-postayı küçük harfe çevirir ve kırpar', () => {
     const parsed = registerRequestSchema.parse({
       email: '  Berra@Example.COM ',
       password: 'uzun-bir-parola-123',
+      acceptTerms: true,
+      termsVersion: LEGAL_VERSION,
     });
     expect(parsed.email).toBe('berra@example.com');
+  });
+
+  it('kayıt, güncel metin sürümüyle Kullanım Koşulları onayı ister (FR-28)', () => {
+    const base = { email: 'a@example.com', password: 'uzun-bir-parola-123' };
+    expect(registerRequestSchema.safeParse(base).success).toBe(false);
+    expect(
+      registerRequestSchema.safeParse({ ...base, acceptTerms: false, termsVersion: LEGAL_VERSION })
+        .success,
+    ).toBe(false);
+    expect(
+      registerRequestSchema.safeParse({ ...base, acceptTerms: true, termsVersion: '2000-01-01' })
+        .success,
+    ).toBe(false);
   });
 
   it('12 karakterden kısa parolayı reddeder', () => {

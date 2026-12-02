@@ -28,9 +28,12 @@ import { alreadyRegisteredMessage, emailCodeMessage, type Mailer } from '../../l
 import { createTotpSecret, totpUri, verifyTotp } from '../../lib/totp.js';
 import * as repo from './auth.repository.js';
 import { isAdminUser } from '../../lib/admin.js';
+import { LEGAL_VERSION } from '@jobtrack/shared';
 
 /** Oturum süreleri (A07): 30 dk hareketsizlik, 7 gün mutlak; MFA bekleyen yarım oturum 5 dk. */
 export const SESSION_IDLE_MS = 30 * 60 * 1000;
+/** ADR-0014: güvenlik olay kayıtlarının saklama süresi. */
+export const AUDIT_RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
 export const SESSION_ABSOLUTE_MS = 7 * 24 * 60 * 60 * 1000;
 export const MFA_PENDING_MS = 5 * 60 * 1000;
 /** ADR-0007: e-posta kodu 2 dakika geçerli; yeniden gönderme 60 sn sonra; saatte en fazla 5 kod. */
@@ -194,6 +197,7 @@ export class AuthService {
         now,
         codeExpiresAt: new Date(now.getTime() + EMAIL_CODE_TTL_MS),
         expiresAt: new Date(now.getTime() + REGISTRATION_TTL_MS),
+        termsVersion: input.termsVersion,
       });
       await this.deps.mailer.send(
         existing
@@ -251,6 +255,8 @@ export class AuthService {
             passwordHash: row.passwordHash,
             locale: row.locale,
             emailVerifiedAt: now,
+            termsAcceptedAt: row.termsAcceptedAt,
+            termsVersion: row.termsVersion,
           });
           await this.audit(tx, userId, 'register', meta);
           await this.audit(tx, userId, 'email_verified', meta);
@@ -538,7 +544,13 @@ export class AuthService {
       locale: user.locale,
       csrfToken: this.csrfTokenFor(session.token),
       isAdmin: isAdminUser(user, this.deps.adminEmails ?? []),
+      termsAccepted: user.termsVersion === LEGAL_VERSION,
     };
+  }
+
+  /** ADR-0014: güvenlik olay kayıtları 1 yıl saklanır. */
+  async purgeOldAuditLog(): Promise<void> {
+    await repo.purgeAuditLog(this.db, new Date(this.now().getTime() - AUDIT_RETENTION_MS));
   }
 
   async logout(session: AuthenticatedSession): Promise<void> {

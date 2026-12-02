@@ -13,7 +13,8 @@ COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @jobtrack/api... build \
- && pnpm --filter @jobtrack/api deploy --prod --legacy /out
+ && pnpm --filter @jobtrack/api deploy --prod --legacy /out \
+ && mkdir -p /logs
 
 # Çalıştırma: distroless, kabuk yok, root olmayan kullanıcı (A02, A03).
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:675c532423b908f9e56f9d60a4e62309b63cd2a3175acb90a46b96f7ee68e121
@@ -23,6 +24,8 @@ COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /out/dist ./dist
 COPY --from=build /out/migrations ./migrations
+# ADR-0014: günlük kayıt dosyaları (birim bağlanır); kök dosya sistemi salt okunurdur.
+COPY --from=build --chown=nonroot:nonroot /logs /var/log/jobtrack
 EXPOSE 3000
 # Taban imaj zaten root olmayan kullanıcıyla gelir; açıkça yazılır (A02).
 USER nonroot

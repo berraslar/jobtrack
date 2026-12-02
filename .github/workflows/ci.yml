@@ -180,7 +180,7 @@ jobs:
           # Uçtan uca: kayıt → e-posta kodu (Mailpit) → doğrulama (hesap açılır) → oturum bilgisi
           # (gerçek veritabanı, roller ve RLS ile; FR-01, FR-18)
           curl -fsS -c jar -b jar -H 'Origin: http://localhost:8080' -H 'Content-Type: application/json' \
-            -d '{"email":"ci@example.com","password":"ci-icin-uzun-parola-123"}' \
+            -d "{\"email\":\"ci@example.com\",\"password\":\"ci-icin-uzun-parola-123\",\"acceptTerms\":true,\"termsVersion\":\"$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' packages/shared/src/legal.ts)\"}" \
             http://localhost:8080/api/auth/register
           ID=''
           for _ in $(seq 1 30); do

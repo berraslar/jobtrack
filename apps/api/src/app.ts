@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
@@ -53,6 +54,8 @@ const KNOWN_STATUS_ERRORS = new Map([
   [429, { error: 'Çok fazla istek. Lütfen biraz sonra tekrar deneyin.', code: 'rate_limited' }],
 ]);
 
+/** ADR-0014: sunucu kayıtlarının saklama süresi (gün). */
+const LOG_RETENTION_DAYS = 30;
 export interface AppDeps {
   db: Db;
   /** Testlerde HIBP yerine sahte denetleyici verilir. */
@@ -99,7 +102,25 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
           remoteAddress: req.ip,
         }),
       },
-      ...(deps.logStream ? { stream: deps.logStream } : {}),
+      ...(deps.logStream
+        ? { stream: deps.logStream }
+        : config.LOG_DIR
+          ? {
+              // ADR-0014: günlük dosya; o gün + önceki 29 gün tutulur, eskisi kendiliğinden silinir.
+              transport: {
+                // pnpm'de pino hedefi fastify'ın konumundan arar; yol buradan çözülür.
+                target: createRequire(import.meta.url).resolve('pino-roll'),
+                options: {
+                  file: `${config.LOG_DIR}/api`,
+                  frequency: 'daily',
+                  dateFormat: 'yyyy-MM-dd',
+                  extension: '.log',
+                  limit: { count: LOG_RETENTION_DAYS - 1 },
+                  mkdir: true,
+                },
+              },
+            }
+          : {}),
     },
   });
 
@@ -288,6 +309,21 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
     },
     { prefix: '/api' },
   );
+
+  // ADR-0014: 1 yıldan eski güvenlik olay kayıtları açılışta ve günde bir kez silinir.
+  let auditPurgeTimer: NodeJS.Timeout | undefined;
+  app.addHook('onReady', async () => {
+    const purge = () =>
+      authService.purgeOldAuditLog().catch((err: unknown) => {
+        app.log.error({ err }, 'audit_log temizliği başarısız');
+      });
+    await purge();
+    auditPurgeTimer = setInterval(() => void purge(), 24 * 60 * 60 * 1000);
+    auditPurgeTimer.unref();
+  });
+  app.addHook('onClose', () => {
+    clearInterval(auditPurgeTimer);
+  });
 
   return app;
 }

@@ -71,6 +71,24 @@ describe('yasal sayfalar (FR-28)', () => {
 });
 
 describe('kayıt onayı ve yeniden onay (FR-28)', () => {
+  it('onay ekranından çıkış yapılabilir', async () => {
+    let signedIn = true;
+    const calls = mockApi({
+      'GET /api/auth/me': () =>
+        signedIn ? Response.json({ ...ME, termsAccepted: false }) : unauthorized(),
+      'POST /api/auth/logout': () => {
+        signedIn = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderAt('/');
+    await screen.findByRole('heading', { name: 'Koşullar güncellendi' });
+    fireEvent.click(screen.getByRole('button', { name: 'Çıkış yap' }));
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeDefined();
+    expect(calls.some((c) => c.key === 'POST /api/auth/logout')).toBe(true);
+    expect(calls.some((c) => c.key === 'POST /api/account/terms')).toBe(false);
+  });
+
   it('onay kutusu işaretlenmeden kayıt gönderilmez; bağlantılar yeni sekmede açılır', async () => {
     const calls = mockApi({ 'GET /api/auth/me': unauthorized });
     renderAt('/kayit');

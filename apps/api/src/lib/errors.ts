@@ -12,6 +12,13 @@ export class AppError extends Error {
 
 export const unauthorized = () => new AppError(401, 'Oturum açmanız gerekiyor.', 'unauthorized');
 export const forbidden = () => new AppError(403, 'Bu işlem reddedildi.', 'forbidden');
+/** FR-28: kabul edilen metin sürümü güncel değil; önce yeniden onay gerekir. */
+export const termsReacceptRequired = () =>
+  new AppError(
+    403,
+    'Devam etmek için güncel Kullanım Koşulları ve Aydınlatma Metni’ni onaylayın.',
+    'terms_reaccept_required',
+  );
 export const notFound = () => new AppError(404, 'Bulunamadı.', 'not_found');
 export const tooManyAttempts = () =>
   new AppError(429, 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.', 'rate_limited');

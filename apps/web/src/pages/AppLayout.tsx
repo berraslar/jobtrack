@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import { api } from '../lib/api';
 import { useMe, useSignedOut } from '../lib/auth';
 import { applyTheme, readTheme, type ThemeChoice } from '../lib/theme';
+import { LegalLinks } from '../components/LegalLinks';
 
 // Kabuk: masaüstünde ışık lekelerinin üstünde yüzen beyaz bir kenar çubuğu, mobilde üstte aynı
 // yaprak ve yatay kayan menü. Etkin menü hapı sayfa geçişinde yeni öğeye kayar (View Transitions).
@@ -143,6 +144,7 @@ export function AppLayout() {
         <div className="vt-page mx-auto max-w-[72rem]">
           <Outlet />
         </div>
+        <LegalLinks className="mx-auto mt-12 max-w-[72rem]" />
       </main>
     </div>
   );

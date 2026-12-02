@@ -8,6 +8,7 @@ setup('test kullanıcısı oluştur', async ({ page }) => {
   const email = uniqueEmail('basvuru');
   await page.getByLabel('E-posta').fill(email);
   await page.getByLabel('Parola').fill(PASSWORD);
+  await page.getByLabel(/okudum/).check();
   await page.getByRole('button', { name: 'Hesap oluştur' }).click();
   await completeEmailStep(page, email);
   await expect(page.getByRole('heading', { name: 'Başvurular' })).toBeVisible();

@@ -19,6 +19,7 @@ import {
   Wordmark,
 } from '../components/ui';
 import { useI18n } from '../i18n';
+import { LegalLinks } from '../components/LegalLinks';
 
 // Oturumsuz ziyaretçinin ana sayfası. İllüstrasyon yerine uygulamanın kendisi: uydurma verili,
 // kendi kendine işleyen küçük bir pano. Uydurma rakam, kullanıcı yorumu ya da logo yoktur;
@@ -204,6 +205,7 @@ export function LandingPage() {
             >
               <Wordmark className="text-base" />
               <p>{l.footer}</p>
+              <LegalLinks className="w-full" />
             </div>
           </footer>
         </section>

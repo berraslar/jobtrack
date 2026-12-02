@@ -718,6 +718,34 @@ export const en: Messages = {
       submitting: 'Deleting…',
     },
   },
+  legal: {
+    nav: 'Legal',
+    titles: {
+      privacy: 'Privacy Policy',
+      kvkk: 'KVKK Information Notice',
+      terms: 'Terms of Use',
+      cookies: 'Cookie Policy',
+    },
+    pendingReview:
+      'Pending legal review. This text is a draft and will be reviewed by a lawyer before it takes effect.',
+    turkishOnly: 'These texts are available in Turkish only.',
+    version: (version: string) => `Version: ${version}`,
+    home: 'JobTrack home page',
+    accept: {
+      before: 'I have read the ',
+      terms: 'Terms of Use',
+      middle: ' and the ',
+      kvkk: 'KVKK Information Notice',
+      after: '.',
+      newTab: '(opens in a new tab)',
+    },
+    gate: {
+      title: 'Terms updated',
+      intro:
+        'Before you continue, confirm that you have read the current Terms of Use and KVKK Information Notice.',
+      submit: 'Confirm and continue',
+    },
+  },
   pulse: {
     card: 'Job Pulse',
     intro:

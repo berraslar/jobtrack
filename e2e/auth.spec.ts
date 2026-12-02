@@ -15,6 +15,7 @@ test('kayıt, çıkış, giriş ve iki adımlı doğrulama (FR-01, FR-02)', asyn
   await expectAccessible(page, 'Kayıt');
   await page.getByLabel('E-posta').fill(email);
   await page.getByLabel('Parola').fill(PASSWORD);
+  await page.getByLabel(/okudum/).check();
   await page.getByRole('button', { name: 'Hesap oluştur' }).click();
   // FR-18: hesap e-postaya gelen kodla doğrulanır.
   await expectAccessible(page, 'E-posta doğrulama');
@@ -110,6 +111,7 @@ test('yeni cihazdan girişte e-posta kodu istenir; aynı cihaz hatırlanır (FR-
   await page.goto('/kayit');
   await page.getByLabel('E-posta').fill(email);
   await page.getByLabel('Parola').fill(PASSWORD);
+  await page.getByLabel(/okudum/).check();
   await page.getByRole('button', { name: 'Hesap oluştur' }).click();
   await completeEmailStep(page, email);
   await expect(page.getByRole('heading', { name: 'Başvurular' })).toBeVisible();

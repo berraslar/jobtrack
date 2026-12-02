@@ -35,6 +35,10 @@ const ProfilePage = named(() => import('./pages/profile/ProfilePage'), 'ProfileP
 const SettingsPage = named(() => import('./pages/settings/SettingsPage'), 'SettingsPage');
 const DashboardPage = named(() => import('./pages/dashboard/DashboardPage'), 'DashboardPage');
 const AdminPage = named(() => import('./pages/admin/AdminPage'), 'AdminPage');
+const LegalPage = lazy(async () => ({
+  default: (await import('./pages/legal/LegalPage')).LegalPage,
+}));
+const TermsGate = named(() => import('./pages/legal/TermsGate'), 'TermsGate');
 
 function Loading() {
   const { t } = useI18n();
@@ -94,6 +98,14 @@ function Gate({ requireAuth, children }: { requireAuth: boolean; children: React
     );
   }
   if (!requireAuth && me.data) return <Navigate to={returnPath(state)} replace />;
+  // FR-28: kabul edilen metin sürümü güncel değilse önce bir kez onay istenir.
+  if (requireAuth && me.data && !me.data.termsAccepted) {
+    return (
+      <Suspense fallback={loading}>
+        <TermsGate />
+      </Suspense>
+    );
+  }
   return <Suspense fallback={loading}>{children}</Suspense>;
 }
 
@@ -144,6 +156,39 @@ function AppRoutes() {
         <Route path="ayarlar/guvenlik" element={<Navigate to="/ayarlar" replace />} />
         <Route path="yonetim" element={<AdminPage />} />
       </Route>
+      {/* FR-28: yasal metinler oturumdan bağımsız açılır. */}
+      <Route
+        path="gizlilik"
+        element={
+          <Suspense fallback={<Loading />}>
+            <LegalPage page="privacy" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="kvkk"
+        element={
+          <Suspense fallback={<Loading />}>
+            <LegalPage page="kvkk" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="kullanim-kosullari"
+        element={
+          <Suspense fallback={<Loading />}>
+            <LegalPage page="terms" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="cerezler"
+        element={
+          <Suspense fallback={<Loading />}>
+            <LegalPage page="cookies" />
+          </Suspense>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

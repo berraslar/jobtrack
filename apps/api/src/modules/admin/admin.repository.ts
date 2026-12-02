@@ -16,6 +16,12 @@ export interface UsageRow {
   costUsd: number;
 }
 
+/** FR-27: İlan Nabzı'ndan çıkarılan (işaretlenen) başvuru sayısı. */
+export async function pulseFlaggedCount(tx: Tx): Promise<number> {
+  const rows = await tx.execute<{ n: string | number }>(sql`SELECT pulse_flagged_count() AS n`);
+  return Number(rows[0]?.n ?? 0);
+}
+
 export async function expirePending(tx: Tx, before: Date): Promise<void> {
   await tx.execute(sql`SELECT ai_tailorings_expire_pending(${before.toISOString()}::timestamptz)`);
 }

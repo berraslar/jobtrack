@@ -1,5 +1,5 @@
-import type { AdminAiUsage, AiUsagePeriod } from '@jobtrack/shared';
-import { withUserTx, type Db } from '../../db/client.js';
+import type { AdminAiUsage, AdminPulse, AiUsagePeriod } from '@jobtrack/shared';
+import { withUserTx, type Db, type Tx } from '../../db/client.js';
 import { isAdminUser } from '../../lib/admin.js';
 import { notFound } from '../../lib/errors.js';
 import { getUser } from '../auth/auth.repository.js';
@@ -23,10 +23,22 @@ export class AdminService {
   }
 
   /** Yönetici olmayan için 404: sayfanın varlığı da belli olmaz (A01). */
+  private async requireAdmin(tx: Tx, userId: string): Promise<void> {
+    const user = await getUser(tx, userId);
+    if (!user || !isAdminUser(user, this.deps.adminEmails)) throw notFound();
+  }
+
+  /** FR-27: İlan Nabzı'ndan çıkarılan başvuru sayısı. */
+  pulse(userId: string): Promise<AdminPulse> {
+    return withUserTx(this.deps.db, userId, async (tx) => {
+      await this.requireAdmin(tx, userId);
+      return { flaggedApplications: await repo.pulseFlaggedCount(tx) };
+    });
+  }
+
   aiUsage(userId: string): Promise<AdminAiUsage> {
     return withUserTx(this.deps.db, userId, async (tx) => {
-      const user = await getUser(tx, userId);
-      if (!user || !isAdminUser(user, this.deps.adminEmails)) throw notFound();
+      await this.requireAdmin(tx, userId);
       const now = this.now();
       await repo.expirePending(tx, new Date(now.getTime() - PENDING_TTL_MS));
       const period = (row: repo.UsageRow): AiUsagePeriod => ({

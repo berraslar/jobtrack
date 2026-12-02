@@ -26,6 +26,8 @@ import {
 } from './modules/cv-tailor/cv-tailor.routes.js';
 import { CvTailorService } from './modules/cv-tailor/cv-tailor.service.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
+import { pulseRoutes } from './modules/pulse/pulse.routes.js';
+import { PulseService } from './modules/pulse/pulse.service.js';
 import { AdminService } from './modules/admin/admin.service.js';
 import { createAiProvider, type CvTailorProvider } from './modules/ai/index.js';
 import { cvVersionRoutes } from './modules/cv-versions/cv-versions.routes.js';
@@ -165,6 +167,10 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
     monthlyLimits: { free: config.FREE_MONTHLY_LIMIT, premium: config.PREMIUM_MONTHLY_LIMIT },
     ...(deps.now ? { now: deps.now } : {}),
   });
+  const pulseService = new PulseService({
+    db: deps.db,
+    ...(deps.now ? { now: deps.now } : {}),
+  });
   const adminService = new AdminService({
     db: deps.db,
     adminEmails: config.ADMIN_EMAILS,
@@ -278,6 +284,7 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
       });
       await api.register(vitalsRoutes, { prefix: '/vitals' });
       await api.register(adminRoutes, { prefix: '/admin', service: adminService });
+      await api.register(pulseRoutes, { prefix: '/applications', service: pulseService });
     },
     { prefix: '/api' },
   );

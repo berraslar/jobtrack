@@ -141,7 +141,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       const previous = locale;
       setLocaleState(next);
       const current = queryClient.getQueryData<MeResponse | null>(ME_QUERY_KEY);
-      if (!current) return;
+      // Oturum yoksa ya da güncel metinler onaylanmadıysa (FR-28: ayarlar 403 döner) tercih yalnızca
+      // cihazda saklanır; onay ekranı onaydan sonra hesaba işler.
+      if (!current?.termsAccepted) return;
       try {
         const settings = await api('/settings', {
           method: 'PATCH',

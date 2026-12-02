@@ -5,12 +5,13 @@ import { TermsCheckbox } from '../../components/TermsCheckbox';
 import { Alert, Button } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { api } from '../../lib/api';
-import { useRefreshMe, useSignedOut } from '../../lib/auth';
+import { useMe, useRefreshMe, useSignedOut } from '../../lib/auth';
 import { AuthLayout } from '../AuthLayout';
 
 /** FR-28: kabul edilen metin sürümü güncel değilse girişte bir kez onay istenir. */
 export function TermsGate() {
-  const { t, errorMessage, issueMessage } = useI18n();
+  const { t, locale, errorMessage, issueMessage } = useI18n();
+  const me = useMe();
   const g = t.legal.gate;
   const refreshMe = useRefreshMe();
   const signOut = useSignedOut();
@@ -37,6 +38,11 @@ export function TermsGate() {
     setPending(true);
     try {
       await api('/account/terms', { method: 'POST', body: parsed.data });
+      // Onay ekranında seçilen dil yalnızca cihazdaydı; onaydan sonra hesaba da işlenir. Kaydedilemezse
+      // onay geçerli kalır, giriş engellenmez.
+      if (me.data && locale !== me.data.locale) {
+        await api('/settings', { method: 'PATCH', body: { locale } }).catch(() => undefined);
+      }
       await refreshMe();
     } catch (err) {
       setError(errorMessage(err));

@@ -71,6 +71,43 @@ describe('yasal sayfalar (FR-28)', () => {
 });
 
 describe('kayıt onayı ve yeniden onay (FR-28)', () => {
+  it('onay ekranında dil yalnızca cihazda değişir; onaydan sonra hesaba işlenir', async () => {
+    let accepted = false;
+    let accountLocale: 'tr' | 'en' = 'tr';
+    const calls = mockApi({
+      'GET /api/auth/me': () =>
+        Response.json({ ...ME, locale: accountLocale, termsAccepted: accepted }),
+      'POST /api/account/terms': () => {
+        accepted = true;
+        return new Response(null, { status: 204 });
+      },
+      'PATCH /api/settings': () => {
+        accountLocale = 'en';
+        return Response.json({ followUpDays: 14, locale: 'en', pulseOptIn: false });
+      },
+      'GET /api/applications': () => Response.json({ applications: [] }),
+      'GET /api/cv-versions': () => Response.json({ cvVersions: [] }),
+    });
+    renderAt('/');
+    await screen.findByRole('heading', { name: 'Koşullar güncellendi' });
+
+    fireEvent.change(screen.getByLabelText('Dil'), { target: { value: 'en' } });
+    expect(await screen.findByRole('heading', { name: 'Terms updated' })).toBeDefined();
+    expect(localStorage.getItem('jobtrack-locale')).toBe('en');
+    // Ayarlar onaydan önce 403 döner: istek gönderilmez, uyarı da gösterilmez.
+    expect(calls.some((c) => c.key === 'PATCH /api/settings')).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText(/I have read the/));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and continue' }));
+    expect(await screen.findByRole('heading', { name: 'Applications' })).toBeDefined();
+    const keys = calls.map((c) => c.key);
+    expect(keys.indexOf('PATCH /api/settings')).toBeGreaterThan(
+      keys.indexOf('POST /api/account/terms'),
+    );
+    expect(body(calls.find((c) => c.key === 'PATCH /api/settings'))).toEqual({ locale: 'en' });
+  });
+
   it('onay ekranından çıkış yapılabilir', async () => {
     let signedIn = true;
     const calls = mockApi({

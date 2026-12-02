@@ -23,6 +23,8 @@ RUN go install github.com/caddyserver/xcaddy/cmd/xcaddy@v0.4.7 \
 
 # Caddy: statik dosyalar + /api ters vekil + güvenlik başlıkları.
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+# Resmî imajda düzeltmesi yayımlanmış ama henüz alınmamış Alpine paketleri (busybox, openssl…; A03).
+RUN apk upgrade --no-cache
 COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 COPY infra/caddy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /repo/apps/web/dist /srv

@@ -14,15 +14,16 @@ export const PULSE_STEPS = [
 ] as const;
 export type PulseStep = (typeof PULSE_STEPS)[number];
 
-export const PULSE_BUCKETS = ['this_week', 'one_two_weeks', 'two_four_weeks', 'over_month'] as const;
+export const PULSE_BUCKETS = [
+  'this_week',
+  'one_two_weeks',
+  'two_four_weeks',
+  'over_month',
+] as const;
 export type PulseBucket = (typeof PULSE_BUCKETS)[number];
 
 /** 0, 3+ ya da "few" (1–2 kişi). */
-export const pulseCellSchema = z.union([
-  z.literal(0),
-  z.number().int().min(3),
-  z.literal('few'),
-]);
+export const pulseCellSchema = z.union([z.literal(0), z.number().int().min(3), z.literal('few')]);
 export type PulseCell = z.infer<typeof pulseCellSchema>;
 
 /** Tabanı en az 3 kişi; payı 1–2 kişiyse "few". Taban 3'ten azsa oran hiç gelmez (null). */

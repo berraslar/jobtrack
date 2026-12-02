@@ -1,5 +1,10 @@
 import type { FastifyInstance } from 'fastify';
-import { accountDeleteSchema, vitalsSchema, type EmailCodeTiming } from '@jobtrack/shared';
+import {
+  accountDeleteSchema,
+  termsAcceptanceSchema,
+  vitalsSchema,
+  type EmailCodeTiming,
+} from '@jobtrack/shared';
 import { z } from 'zod';
 import { hmacSha256 } from '../../lib/crypto.js';
 import { unauthorized } from '../../lib/errors.js';
@@ -21,6 +26,13 @@ const TEN_MINUTES = 10 * 60 * 1000;
 
 export async function accountRoutes(app: FastifyInstance, opts: AccountRoutesOptions) {
   const { service } = opts;
+
+  /** FR-28: güncel Kullanım Koşulları ve Aydınlatma Metni'nin okunduğu onayı. */
+  app.post('/terms', async (request, reply) => {
+    const { termsVersion } = termsAcceptanceSchema.parse(request.body);
+    await service.acceptTerms(requireUserId(request), termsVersion);
+    return reply.status(204).send();
+  });
 
   /** FR-14: verinin tamamını indir. Dosya adı tarih içerir; yanıt önbelleğe alınmaz. */
   app.get(

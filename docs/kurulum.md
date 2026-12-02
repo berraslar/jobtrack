@@ -169,6 +169,16 @@ Tüm uçlar `/api` altındadır. Belirtilmedikçe oturum ister; durum değiştir
 
 ## Operasyon
 
+### Sunucu kayıtları ve saklama süreleri (ADR-0014)
+
+API kayıtları stdout'a değil, `api-logs` birimindeki günlük dosyalara yazılır (`api.<tarih>.<n>.log`); 30 günden eskileri kendiliğinden silinir. Bu yüzden `docker compose logs api` uygulama kayıtlarını göstermez. Okumak için:
+
+```bash
+docker run --rm -v jobtrack_api-logs:/logs:ro alpine sh -c 'ls /logs && tail -n 50 /logs/api.*.log'
+```
+
+Güvenlik olay kayıtları (`audit_log`) 1 yıl saklanır; eskileri API açılışında ve günde bir kez silinir. Caddy erişim kaydı tutmaz.
+
 ### Şifreli yedekleme (NFR-11)
 
 Yedekler [age](https://age-encryption.org) ile açık anahtara şifrelenir. Sunucuda yalnızca açık anahtar bulunur; yedeği açacak özel anahtar sunucu dışında saklanır.

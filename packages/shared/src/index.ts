@@ -6,3 +6,4 @@ export * from './profile.js';
 export * from './prefill.js';
 export * from './cv-tailor.js';
 export * from './pulse.js';
+export * from './legal.js';

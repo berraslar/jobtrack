@@ -92,6 +92,16 @@ export class AccountService {
     this.now = deps.now ?? (() => new Date());
   }
 
+  /** FR-28: güncel metin sürümünün okunduğu onayı (mevcut kullanıcılar ve metin değişince). */
+  async acceptTerms(userId: string, termsVersion: string): Promise<void> {
+    await withUserTx(this.db, userId, async (tx) => {
+      await tx
+        .update(users)
+        .set({ termsAcceptedAt: this.now(), termsVersion, updatedAt: this.now() })
+        .where(eq(users.id, userId));
+    });
+  }
+
   /** Kullanıcının tüm verisi, tek JSON belgesi. Parola hash'i, TOTP anahtarı ve oturumlar dahil edilmez. */
   async exportJson(userId: string, ip: string) {
     return withUserTx(this.db, userId, async (tx) => {
@@ -103,6 +113,10 @@ export class AccountService {
           followUpDays: users.followUpDays,
           totpEnabledAt: users.totpEnabledAt,
           createdAt: users.createdAt,
+          plan: users.plan,
+          termsAcceptedAt: users.termsAcceptedAt,
+          termsVersion: users.termsVersion,
+          pulseOptInAt: users.pulseOptInAt,
         })
         .from(users)
         .where(eq(users.id, userId));
@@ -144,6 +158,11 @@ export class AccountService {
           followUpDays: user.followUpDays,
           mfaEnabled: user.totpEnabledAt !== null,
           createdAt: user.createdAt.toISOString(),
+          plan: user.plan,
+          // FR-28, FR-27: onay ve rıza kayıtları da kullanıcının verisidir.
+          termsAcceptedAt: user.termsAcceptedAt?.toISOString() ?? null,
+          termsVersion: user.termsVersion,
+          pulseOptInAt: user.pulseOptInAt?.toISOString() ?? null,
         },
         // FR-20: profil de kullanıcının verisidir (KVKK veri taşınabilirliği).
         profile: profile ? toProfile(profile) : null,

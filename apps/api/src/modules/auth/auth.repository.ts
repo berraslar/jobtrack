@@ -81,6 +81,8 @@ export async function insertUser(
     passwordHash: string;
     locale: Locale;
     emailVerifiedAt?: Date;
+    termsAcceptedAt?: Date | null;
+    termsVersion?: string | null;
   },
 ): Promise<void> {
   await tx.insert(users).values({ ...values, createdAt: new Date(), updatedAt: new Date() });
@@ -417,6 +419,11 @@ export async function deleteTrustedDevices(tx: Tx, userId: string): Promise<void
 // alır; RLS yalnızca kayıt çerezindeki token'a ait satırı gösterir.
 
 /** Süresi dolmuş bekleyen kayıtları siler (giriş öncesi, SECURITY DEFINER). */
+/** ADR-0014: 1 yıldan eski güvenlik olay kayıtları (dar kapsamlı fonksiyonla; app rolü silemez). */
+export async function purgeAuditLog(db: Db, before: Date): Promise<void> {
+  await db.execute(sql`select audit_log_purge(${before.toISOString()}::timestamptz)`);
+}
+
 export async function purgeExpiredRegistrations(db: Db, now: Date): Promise<void> {
   await db.execute(sql`select registration_purge_expired(${now.toISOString()}::timestamptz)`);
 }
@@ -444,9 +451,12 @@ export async function insertPendingRegistration(
     now: Date;
     codeExpiresAt: Date;
     expiresAt: Date;
+    termsVersion: string;
   },
 ): Promise<void> {
   await tx.insert(pendingRegistrations).values({
+    termsAcceptedAt: values.now,
+    termsVersion: values.termsVersion,
     id: sql`uuidv7()`,
     tokenHash: values.tokenHash,
     email: values.email,

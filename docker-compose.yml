@@ -59,6 +59,8 @@ services:
     environment:
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # ADR-0014: kayıtlar günlük dosyalarda, 30 gün; `docker compose logs api` uygulama kaydı göstermez.
+      LOG_DIR: /var/log/jobtrack
       DATABASE_URL: postgres://jobtrack_app:${APP_DB_PASSWORD}@db:5432/jobtrack
       APP_ORIGIN: ${APP_ORIGIN:?}
       APP_SECRET: ${APP_SECRET:?}
@@ -85,6 +87,8 @@ services:
       FREE_MONTHLY_LIMIT: ${FREE_MONTHLY_LIMIT:-3}
       PREMIUM_MONTHLY_LIMIT: ${PREMIUM_MONTHLY_LIMIT:-50}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+    volumes:
+      - api-logs:/var/log/jobtrack
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -206,6 +210,7 @@ networks:
     internal: true
 
 volumes:
+  api-logs:
   db-data:
   caddy-data:
   caddy-config:

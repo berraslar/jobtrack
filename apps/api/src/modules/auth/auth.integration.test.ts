@@ -17,6 +17,7 @@ import {
   REGISTRATION_COOKIE_NAME,
   lastEmailCode,
   outbox,
+  TERMS,
 } from '../../test/helpers.js';
 
 const PASSWORD = 'cok-guvenli-parola-2026';
@@ -143,7 +144,11 @@ describe('veritabanı rolleri ve RLS (A01, ADR-0002)', () => {
 describe('kayıt (FR-01, FR-18)', () => {
   const startRegistration = async (email = uniqueEmail()) => {
     const agent = new TestAgent(app);
-    const res = await agent.request('POST', '/api/auth/register', { email, password: PASSWORD });
+    const res = await agent.request('POST', '/api/auth/register', {
+      ...TERMS,
+      email,
+      password: PASSWORD,
+    });
     expect(res.statusCode).toBe(202);
     return { agent, email, res };
   };
@@ -155,6 +160,7 @@ describe('kayıt (FR-01, FR-18)', () => {
     const agent = new TestAgent(app);
     const email = uniqueEmail();
     const res = await agent.request('POST', '/api/auth/register', {
+      ...TERMS,
       email: email.toUpperCase(),
       password: PASSWORD,
     });
@@ -205,6 +211,7 @@ describe('kayıt (FR-01, FR-18)', () => {
     const agent = new TestAgent(app);
     const email = uniqueEmail();
     const res = await agent.request('POST', '/api/auth/register', {
+      ...TERMS,
       email,
       password: PASSWORD,
       locale: 'en',
@@ -227,6 +234,7 @@ describe('kayıt (FR-01, FR-18)', () => {
 
   it('sızmış parolayı reddeder', async () => {
     const res = await new TestAgent(app).request('POST', '/api/auth/register', {
+      ...TERMS,
       email: uniqueEmail(),
       password: BREACHED,
     });
@@ -320,6 +328,7 @@ describe('kayıt (FR-01, FR-18)', () => {
     // Yeni bir kayıt isteği de aynı adresin sınırına sayılır: 2 + 3 = 5 e-posta.
     for (let i = 0; i < 3; i++) await startRegistration(email);
     const blocked = await new TestAgent(app).request('POST', '/api/auth/register', {
+      ...TERMS,
       email,
       password: PASSWORD,
     });
@@ -360,6 +369,7 @@ describe('kayıt (FR-01, FR-18)', () => {
 
   it('tanımsız alanları reddeder (mass assignment)', async () => {
     const res = await new TestAgent(app).request('POST', '/api/auth/register', {
+      ...TERMS,
       email: uniqueEmail(),
       password: PASSWORD,
       totpEnabledAt: '2026-01-01',
@@ -371,6 +381,7 @@ describe('kayıt (FR-01, FR-18)', () => {
     const closed = build({ REGISTRATION_ENABLED: 'false' });
     try {
       const res = await new TestAgent(closed).request('POST', '/api/auth/register', {
+        ...TERMS,
         email: uniqueEmail(),
         password: PASSWORD,
       });

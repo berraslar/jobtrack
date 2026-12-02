@@ -41,6 +41,9 @@ export const users = pgTable('users', {
   // Varsayılan veritabanındadır (14 gün); ekleme sırasında verilmesi gerekmez.
   followUpDays: integer('follow_up_days').notNull().default(14),
   // FR-25: yalnızca veritabanından değiştirilir; varsayılan veritabanındadır.
+  /** FR-28: Kullanım Koşulları ve Aydınlatma Metni onayı (an ve sürüm). */
+  termsAcceptedAt: timestamptz('terms_accepted_at'),
+  termsVersion: text('terms_version'),
   /** FR-27: İlan Nabzı açık rızası; NULL = kapalı. */
   pulseOptInAt: timestamptz('pulse_opt_in_at'),
   plan: text('plan', { enum: ['free', 'premium'] })
@@ -98,6 +101,9 @@ export const pendingRegistrations = pgTable('pending_registrations', {
   codeExpiresAt: timestamptz('code_expires_at').notNull(),
   attempts: integer('attempts').notNull(),
   emailsSent: integer('emails_sent').notNull(),
+  /** FR-28: onay anı ve metin sürümü; doğrulamada hesaba taşınır. */
+  termsAcceptedAt: timestamptz('terms_accepted_at'),
+  termsVersion: text('terms_version'),
   createdAt: timestamptz('created_at').notNull(),
   expiresAt: timestamptz('expires_at').notNull(),
 });

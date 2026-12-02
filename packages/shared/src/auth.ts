@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { termsAcceptanceSchema } from './legal.js';
 import { localeSchema } from './domain.js';
 
 /** Parola kuralları (A07, ASVS 6.2): en az 12, en fazla 128 karakter; karmaşıklık kuralı yok. */
@@ -26,6 +27,8 @@ export const registerRequestSchema = z.strictObject({
   password: passwordSchema,
   /** FR-16: kayıt ekranında seçili dil hesabın dili olur; verilmezse Türkçe. */
   locale: localeSchema.optional(),
+  /** FR-28: Kullanım Koşulları ve Aydınlatma Metni onayı; sunucuda da zorunlu. */
+  ...termsAcceptanceSchema.shape,
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
@@ -84,6 +87,8 @@ export const meResponseSchema = z.strictObject({
   csrfToken: z.string(),
   /** FR-26: yönetici sayfasının bağlantısı yalnızca yöneticiye gösterilir; yetki sunucudadır. */
   isAdmin: z.boolean(),
+  /** FR-28: kabul edilen metin sürümü güncel mi; değilse girişte onay ekranı gösterilir. */
+  termsAccepted: z.boolean(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

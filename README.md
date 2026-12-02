@@ -127,7 +127,7 @@ Yapılandırma, yapay zekâ özelliğini açma, yedekleme ve geliştirme ortamı
 
 ## Bakım
 
-- **OSV-Scanner istisnaları 2027-03-01'de doluyor.** [`osv-scanner.toml`](osv-scanner.toml) yalnızca test bağımlılığı zincirindeki (testcontainers → archiver) `glob` (GHSA-3g3m-2fjr-6pw4) ve `minimatch` (GHSA-g3hv-75wg-m249) bulgularını gerekçeli olarak yok sayıyor. O tarihte CI'daki bağımlılık taraması yeniden kırmızı olur: testcontainers'ın glob 13 / minimatch 11 kullanan bir sürümü çıktıysa güncelleyip istisnaları silin, çıkmadıysa gerekçeyi yeniden değerlendirip tarihi uzatın.
+- **OSV-Scanner istisnaları 2027-03-01'de doluyor.** [`osv-scanner.toml`](osv-scanner.toml) yalnızca geliştirme/test bağımlılıklarındaki (testcontainers → archiver, eslint) `glob` (GHSA-3g3m-2fjr-6pw4) ve `minimatch` (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) bulgularını gerekçeli olarak yok sayıyor. O tarihte CI'daki bağımlılık taraması yeniden kırmızı olur: testcontainers'ın glob 13 / minimatch 11 kullanan bir sürümü çıktıysa güncelleyip istisnaları silin, çıkmadıysa gerekçeyi yeniden değerlendirip tarihi uzatın.
 
 ---
 

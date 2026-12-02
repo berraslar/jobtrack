@@ -77,6 +77,7 @@ test('İngilizce arayüz ve dil tercihinin hesaba kaydı (FR-16)', async ({ page
   const email = uniqueEmail('dil');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel(/I have read the/).check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await completeEmailStep(page, email);
   await expect(page.getByRole('heading', { name: 'Applications' })).toBeVisible();

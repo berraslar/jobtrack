@@ -21,7 +21,8 @@ export function LegalLinks({ className = '' }: { className?: string }) {
           <li key={page.key}>
             <Link
               to={page.path}
-              className={`rounded-xs underline-offset-4 hover:text-ink hover:underline ${FOCUS_RING}`}
+              // NFR-07 / WCAG 2.5.8: tıklama hedefi en az 24 px yüksekliğinde.
+              className={`inline-flex min-h-6 items-center rounded-xs underline-offset-4 hover:text-ink hover:underline ${FOCUS_RING}`}
             >
               {t.legal.titles[page.key]}
             </Link>

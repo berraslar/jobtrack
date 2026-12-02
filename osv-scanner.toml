@@ -15,3 +15,11 @@ reason = "Yalnızca test bağımlılığı (testcontainers → archiver → glob
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-03-01
 reason = "Yalnızca test bağımlılığı (testcontainers → archiver → minimatch); düzeltme minimatch 11'de, üst paket desteklemiyor; desenler saldırgan kontrollü değil."
+
+# Yalnızca geliştirme/test: minimatch@5/9 (testcontainers → archiver) ve minimatch@10 (eslint).
+# Açık, minimatch.escape() çıktısının girdiyle birebir eşleşmemesi; kodumuz escape() kullanmıyor.
+# Düzeltme minimatch 11'de; üst paketler desteklemiyor. Kullanıcı onayı: 2026-12-02.
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-01
+reason = "Yalnızca geliştirme/test bağımlılığı (testcontainers → archiver, eslint); düzeltme minimatch 11'de; escape() kullanılmıyor."

@@ -51,7 +51,8 @@ describe('dil seçimi (FR-16)', () => {
       'GET /api/auth/me': () => Response.json(EN_ME),
       'GET /api/applications': () => Response.json({ applications: [] }),
       'GET /api/cv-versions': () => Response.json({ cvVersions: [] }),
-      'PATCH /api/settings': () => Response.json({ followUpDays: 14, locale: 'tr' }),
+      'PATCH /api/settings': () =>
+        Response.json({ followUpDays: 14, locale: 'tr', pulseOptIn: false }),
     });
     renderAt('/');
     expect(await screen.findByRole('heading', { name: 'Applications' })).toBeDefined();

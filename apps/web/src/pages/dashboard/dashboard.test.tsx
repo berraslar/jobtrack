@@ -85,7 +85,8 @@ describe('hesap silme (FR-14)', () => {
         deleted
           ? Response.json({ error: 'Oturum yok', traceId: 't' }, { status: 401 })
           : Response.json(ME),
-      'GET /api/settings': () => Response.json({ followUpDays: 14, locale: 'tr' }),
+      'GET /api/settings': () =>
+        Response.json({ followUpDays: 14, locale: 'tr', pulseOptIn: false }),
       'GET /api/auth/sessions': () => Response.json({ sessions: [] }),
       'POST /api/account/deletion-code': () =>
         Response.json({ expiresInSeconds: 120, resendInSeconds: 60 }),
@@ -129,7 +130,8 @@ describe('hesap silme (FR-14)', () => {
   it('dışa aktarma bağlantıları indirme olarak işaretli', async () => {
     mockApi({
       'GET /api/auth/me': () => Response.json(ME),
-      'GET /api/settings': () => Response.json({ followUpDays: 14, locale: 'tr' }),
+      'GET /api/settings': () =>
+        Response.json({ followUpDays: 14, locale: 'tr', pulseOptIn: false }),
     });
     renderAt('/ayarlar');
     const json = await screen.findByRole('link', { name: 'Tümünü indir (JSON)' });

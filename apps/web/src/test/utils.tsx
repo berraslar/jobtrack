@@ -82,6 +82,8 @@ export function application(overrides: Partial<Application> = {}): Application {
     appliedAt: '2026-10-01',
     archivedAt: null,
     notes: null,
+    testType: null,
+    testCompletedAt: null,
     createdAt: '2026-10-01T09:00:00.000Z',
     updatedAt: '2026-10-01T09:00:00.000Z',
     lastActivityAt: '2026-10-01T09:00:00.000Z',

@@ -1,7 +1,7 @@
 import type { AiUsagePeriod } from '@jobtrack/shared';
 import { Alert, Card, PageHeader } from '../../components/ui';
 import { useI18n } from '../../i18n';
-import { useAdminAiUsage } from '../../lib/queries';
+import { useAdminAiUsage, useAdminPulse } from '../../lib/queries';
 
 // FR-26: yalnızca yöneticinin gördüğü yapay zekâ kullanım ve maliyet özeti. Yetki sunucudadır:
 // yönetici olmayan için uç nokta 404 döner ve sayfa yalnızca hata gösterir.
@@ -23,6 +23,7 @@ export function AdminPage() {
   const { t, locale, errorMessage } = useI18n();
   const a = t.admin;
   const usage = useAdminAiUsage();
+  const pulse = useAdminPulse();
   const intl = locale === 'tr' ? 'tr-TR' : 'en-GB';
   const count = new Intl.NumberFormat(intl);
   const usd = new Intl.NumberFormat(intl, {
@@ -77,6 +78,15 @@ export function AdminPage() {
               </tbody>
             </table>
           </div>
+        </Card>
+      )}
+      {pulse.data && (
+        <Card title={a.pulseCard}>
+          <p className="text-sm">
+            <span className="text-ink-muted">{a.pulseFlagged}: </span>
+            <strong className="tabular-nums">{count.format(pulse.data.flaggedApplications)}</strong>
+          </p>
+          <p className="mt-1 text-xs text-ink-muted">{a.pulseFlaggedHint}</p>
         </Card>
       )}
     </div>

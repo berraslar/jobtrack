@@ -22,6 +22,7 @@ export function SettingsPage() {
     <div className="flex max-w-3xl flex-col gap-5">
       <PageHeader title={t.settings.title} />
       <FollowUpCard />
+      <PulseOptInCard />
       <BookmarkletCard />
       <MfaCard />
       <SessionsCard />
@@ -157,6 +158,46 @@ function FollowUpCard() {
             )}
           </div>
         </form>
+      )}
+    </Card>
+  );
+}
+
+/** FR-27: İlan Nabzı'na katılım (açık rıza); kapatınca katkı hemen çıkar. */
+function PulseOptInCard() {
+  const { t, errorMessage } = useI18n();
+  const s = t.settings.pulse;
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  return (
+    <Card title={s.card}>
+      {settings.data && (
+        <div className="flex items-start gap-3">
+          <input
+            id="pulse-opt-in"
+            type="checkbox"
+            aria-describedby="pulse-opt-in-hint"
+            className="mt-0.5 size-5 shrink-0 accent-lilac-solid"
+            checked={settings.data.pulseOptIn}
+            disabled={update.isPending}
+            onChange={(event) => {
+              update.mutate({ pulseOptIn: event.target.checked });
+            }}
+          />
+          <div>
+            <label htmlFor="pulse-opt-in" className="text-sm font-semibold">
+              {s.label}
+            </label>
+            <p id="pulse-opt-in-hint" className="mt-1 text-xs text-ink-muted">
+              {s.hint}
+            </p>
+          </div>
+        </div>
+      )}
+      {update.isError && (
+        <div className="mt-3">
+          <Alert>{errorMessage(update.error)}</Alert>
+        </div>
       )}
     </Card>
   );

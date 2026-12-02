@@ -172,7 +172,8 @@ describe('bilinçli çıkış', () => {
         loggedIn = true;
         return Response.json({ status: 'ok', failedAttemptsSinceLastLogin: 0 });
       },
-      'GET /api/settings': () => Response.json({ followUpDays: 14, locale: 'tr' }),
+      'GET /api/settings': () =>
+        Response.json({ followUpDays: 14, locale: 'tr', pulseOptIn: false }),
       'GET /api/auth/sessions': () => Response.json({ sessions: [] }),
       'GET /api/applications': () => Response.json({ applications: [] }),
       'GET /api/stats': () => Response.json({}, { status: 404 }),

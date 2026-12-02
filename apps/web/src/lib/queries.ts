@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminAiUsageSchema,
+  adminPulseSchema,
+  jobPulseSchema,
   aiQuotaSchema,
   aiStatusSchema,
   jobDescriptionSchema,
@@ -60,6 +62,9 @@ export const keys = {
   aiStatus: ['ai-status'] as const,
   aiQuota: ['ai-quota'] as const,
   adminAiUsage: ['admin-ai-usage'] as const,
+  adminPulse: ['admin-pulse'] as const,
+  // "applications" altında: aşama ya da başvuru değişince birlikte tazelenir.
+  pulse: (applicationId: string) => ['applications', 'pulse', applicationId] as const,
   jobDescription: (applicationId: string) => ['applications', 'job', applicationId] as const,
   tailoredCvs: (applicationId: string) => ['applications', 'tailored', applicationId] as const,
 };
@@ -476,6 +481,23 @@ export function useTailor(applicationId: string) {
         schema: tailorDraftSchema,
       }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.aiQuota }),
+  });
+}
+
+/** FR-27: İlan Nabzı; kendi başvurusu üzerinden, yalnızca toplam. */
+export function usePulse(applicationId: string) {
+  return useQuery({
+    queryKey: keys.pulse(applicationId),
+    queryFn: () => api(`/applications/${applicationId}/pulse`, { schema: jobPulseSchema }),
+  });
+}
+
+/** FR-27: işaretlenen başvuru sayısı; yönetici değilse sunucu 404 döner. */
+export function useAdminPulse() {
+  return useQuery({
+    queryKey: keys.adminPulse,
+    queryFn: () => api('/admin/pulse', { schema: adminPulseSchema }),
+    retry: false,
   });
 }
 

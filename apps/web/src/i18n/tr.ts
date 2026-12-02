@@ -279,6 +279,11 @@ export const tr = {
     unarchive: 'Arşivden çıkar',
     stageCard: 'Aşama',
     currentStage: 'Mevcut aşama',
+    testType: 'Test türü',
+    testTypeNone: 'Seçilmedi',
+    testCompleted: 'Testi tamamladım',
+    testCompletedHint:
+      'İlan Nabzı’nda “testi tamamlayanlar” arasında sayılırsın; zamanı sunucu kaydeder.',
     history: 'Aşama geçmişi',
     previousStage: 'önceki aşama:',
     infoCard: 'Bilgiler',
@@ -633,6 +638,11 @@ export const tr = {
       days: 'Gün sayısı',
       hint: 'Süren bir başvuruda bu kadar gün hareket olmazsa “Takip et” işareti çıkar.',
     },
+    pulse: {
+      card: 'İlan Nabzı',
+      label: 'İlan Nabzı’na katıl',
+      hint: 'Aynı ilanı kaydeden kişilerin aşamalarını anonim ve toplu olarak görürsün; senin aşamaların (başvuru, test ve türü, mülakat, teklif, red, yanıt alamama ve zaman aralığı) da adın, e-postan, CV’n, notların ve maaş beklentin olmadan katkı sağlar. En az 3 kişi olmadan hiçbir şey gösterilmez. Açık rızana dayanır; istediğin an kapatabilirsin, kapatınca katkın hemen çıkar.',
+    },
     mfa: {
       card: 'İki adımlı doğrulama',
       on: 'Açık. Girişte doğrulama uygulamanızdaki kod istenir.',
@@ -702,6 +712,69 @@ export const tr = {
       submitting: 'Siliniyor…',
     },
   },
+  pulse: {
+    card: 'İlan Nabzı',
+    intro: 'Bu ilanı kaydeden ve İlan Nabzı’nı açan kişilerin aşamaları; anonim ve toplu.',
+    optIn:
+      'İlan Nabzı kapalı. Açarsan bu ilana başvuranların toplu durumunu görürsün; senin aşamaların da adın olmadan katkı sağlar.',
+    optInLink: 'Ayarlar’dan aç',
+    noLink:
+      'Eşleştirmek için başvuruya ilan bağlantısını ekle (LinkedIn, Kariyer.net, Youthall ya da şirket sayfası).',
+    notEnough:
+      'Henüz yeterli katılım yok. İstatistik, bu ilanı en az 3 kişi kaydedip İlan Nabzı’nı açınca görünür.',
+    contributors: (n: number) => `Bu ilanı kaydeden ${String(n)} kişi`,
+    distribution: 'Aşama dağılımı',
+    steps: {
+      applied: 'Başvurdu',
+      testReceived: 'Test geldi',
+      testCompleted: 'Testi tamamladı',
+      interview: 'Mülakata çağrıldı',
+      offer: 'Teklif aldı',
+      rejected: 'Red aldı',
+      noResponse: '10+ gündür yanıt yok',
+    },
+    few: 'az sayıda',
+    people: 'kişi',
+    testTypesTitle: 'Gelen testler',
+    testTypes: {
+      english: 'İngilizce',
+      technical: 'Teknik',
+      personality: 'Kişilik',
+      other: 'Diğer',
+    },
+    median: 'İlk yanıt (medyan)',
+    medianBuckets: {
+      this_week: '1 hafta içinde',
+      one_two_weeks: '1–2 hafta',
+      two_four_weeks: '2–4 hafta',
+      over_month: '1 aydan uzun',
+    },
+    you: 'Senin durumun',
+    youSteps: {
+      applied: 'Başvurdun',
+      test_received: 'Test geldi',
+      test_completed: 'Testi tamamladın',
+      interview: 'Mülakat aşamasındasın',
+      offer: 'Teklif aldın',
+      rejected: 'Red aldın',
+      no_response: 'Yanıt alamadın',
+    },
+    since: {
+      this_week: 'son değişiklik bu hafta',
+      one_two_weeks: 'son değişiklik 1–2 hafta önce',
+      two_four_weeks: 'son değişiklik 2–4 hafta önce',
+      over_month: 'son değişiklik 1 aydan uzun süre önce',
+    },
+    rates: {
+      respondedWithinWeek: 'Başvuranlar arasında 1 hafta içinde yanıt alma oranı',
+      interviewWithinWeekAfterTest:
+        'Testi tamamlayanlar arasında 1 hafta içinde mülakata çağrılma oranı',
+      offerAfterInterview: 'Mülakata çağrılanlar arasında teklif alma oranı',
+    },
+    rateFew: 'az sayıda kişi',
+    privacy:
+      'Kimlik paylaşılmaz. 1–2 kişilik gruplar “az sayıda” görünür, tarihler aralıkla verilir ve son 24 saatteki değişiklikler sayılmaz.',
+  },
   admin: {
     title: 'Yönetim',
     card: 'Yapay zekâ kullanımı ve maliyet',
@@ -719,6 +792,10 @@ export const tr = {
       costUsd: 'Tahmini toplam maliyet',
       averageCostPerUserUsd: 'Kullanıcı başına ortalama maliyet',
     },
+    pulseCard: 'İlan Nabzı',
+    pulseFlagged: 'İşaretlenen başvuru',
+    pulseFlaggedHint:
+      '60 saniyede 3 ya da daha fazla aşama değişikliği olan başvurular; İlan Nabzı istatistiklerine katılmaz.',
   },
   errors: {
     unexpected: 'Beklenmeyen bir hata oluştu.',

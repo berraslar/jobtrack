@@ -11,7 +11,8 @@ describe('Ayarlar: LinkedIn yer imi (FR-22)', () => {
   it('sürüklenebilir bağlantıya uygulamanın kökenini gömer ve burada çalıştırmaz', async () => {
     mockApi({
       'GET /api/auth/me': () => Response.json(ME),
-      'GET /api/settings': () => Response.json({ followUpDays: 14, locale: 'tr' }),
+      'GET /api/settings': () =>
+        Response.json({ followUpDays: 14, locale: 'tr', pulseOptIn: false }),
       'GET /api/auth/sessions': () => Response.json({ sessions: [] }),
     });
     renderAt('/ayarlar');

@@ -4,10 +4,12 @@ import {
   ACTIVITY_TYPES,
   activityCreateSchema,
   APPLICATION_STAGES,
+  TEST_TYPES,
   type Activity,
   type ApplicationCreate,
   type ApplicationDetail,
   type ApplicationStage,
+  type TestType,
 } from '@jobtrack/shared';
 import {
   Alert,
@@ -45,6 +47,7 @@ import {
   useUpdateApplication,
 } from '../../lib/queries';
 import { ApplicationForm } from './ApplicationForm';
+import { PulseCard } from './PulseCard';
 
 export function ApplicationDetailPage() {
   const { t, errorMessage } = useI18n();
@@ -202,6 +205,7 @@ function ApplicationDetailView({ application }: { application: ApplicationDetail
             <Alert>{errorMessage(changeStage.error)}</Alert>
           </div>
         )}
+        {TEST_STAGES.has(application.currentStage) && <TestControls application={application} />}
         <h3 className="mt-8 mb-3 text-base font-semibold">{d.history}</h3>
         <ol className="relative ml-1.5 border-l-2 border-dashed border-line-strong text-sm">
           {[...application.stageHistory].reverse().map((entry, i) => (
@@ -234,6 +238,8 @@ function ApplicationDetailView({ application }: { application: ApplicationDetail
           ))}
         </ol>
       </Card>
+
+      <PulseCard applicationId={application.id} />
 
       <Card title={d.infoCard}>
         {editing ? (
@@ -281,6 +287,61 @@ function ApplicationDetailView({ application }: { application: ApplicationDetail
           });
         }}
       />
+    </div>
+  );
+}
+
+/** FR-27: "Ön eleme/test geldi" aşamaları; Kanban aşamaları değişmez. */
+const TEST_STAGES = new Set<ApplicationStage>(['screening', 'assignment']);
+
+/** FR-27: test türü ve "Testi tamamladım"; zamanı sunucu yazar. */
+function TestControls({ application }: { application: ApplicationDetail }) {
+  const { t, errorMessage, formatDateTime } = useI18n();
+  const d = t.applicationDetail;
+  const update = useUpdateApplication(application.id);
+  return (
+    <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div className="w-48">
+        <SelectField
+          label={d.testType}
+          value={application.testType ?? ''}
+          disabled={update.isPending}
+          onChange={(event) => {
+            const value = event.target.value;
+            update.mutate({ testType: value === '' ? null : (value as TestType) });
+          }}
+        >
+          <option value="">{d.testTypeNone}</option>
+          {TEST_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {t.pulse.testTypes[type]}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <div className="flex items-start gap-3 pb-2">
+        <input
+          id={`test-done-${application.id}`}
+          type="checkbox"
+          className="mt-0.5 size-5 shrink-0 accent-lilac-solid"
+          checked={application.testCompletedAt !== null}
+          disabled={update.isPending}
+          onChange={(event) => {
+            update.mutate({ testCompleted: event.target.checked });
+          }}
+        />
+        <div>
+          <label htmlFor={`test-done-${application.id}`} className="text-sm font-semibold">
+            {d.testCompleted}
+          </label>
+          <p className="text-xs text-ink-muted">
+            {application.testCompletedAt
+              ? formatDateTime(application.testCompletedAt)
+              : d.testCompletedHint}
+          </p>
+        </div>
+      </div>
+      {update.isError && <Alert>{errorMessage(update.error)}</Alert>}
     </div>
   );
 }

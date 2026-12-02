@@ -284,6 +284,10 @@ export const en: Messages = {
     archive: 'Archive',
     unarchive: 'Unarchive',
     stageCard: 'Stage',
+    testType: 'Test type',
+    testTypeNone: 'Not selected',
+    testCompleted: 'I completed the test',
+    testCompletedHint: 'You count among “test takers” in Job Pulse; the server records the time.',
     currentStage: 'Current stage',
     history: 'Stage history',
     previousStage: 'previous stage:',
@@ -642,6 +646,11 @@ export const en: Messages = {
       days: 'Number of days',
       hint: 'An open application with no activity for this many days gets a “Follow up” flag.',
     },
+    pulse: {
+      card: 'Job Pulse',
+      label: 'Take part in Job Pulse',
+      hint: 'You see the stages of people who saved the same posting, anonymously and in aggregate; your stages (application, test and type, interview, offer, rejection, no reply and time range) contribute without your name, email, CV, notes or salary expectation. Nothing is shown with fewer than 3 people. Based on your explicit consent; turn it off any time and your contribution is removed immediately.',
+    },
     mfa: {
       card: 'Two-step verification',
       on: 'On. Signing in asks for the code from your authenticator app.',
@@ -709,6 +718,69 @@ export const en: Messages = {
       submitting: 'Deleting…',
     },
   },
+  pulse: {
+    card: 'Job Pulse',
+    intro:
+      'Stages of people who saved this posting and turned on Job Pulse; anonymous and aggregated.',
+    optIn:
+      'Job Pulse is off. Turn it on to see how this posting is going for other applicants; your stages contribute without your name.',
+    optInLink: 'Turn it on in Settings',
+    noLink:
+      'Add the posting link to this application to match it (LinkedIn, Kariyer.net, Youthall or a company page).',
+    notEnough:
+      'Not enough participants yet. Statistics appear once at least 3 people have saved this posting and turned on Job Pulse.',
+    contributors: (n: number) => `${String(n)} people saved this posting`,
+    distribution: 'Stage distribution',
+    steps: {
+      applied: 'Applied',
+      testReceived: 'Got a test',
+      testCompleted: 'Completed the test',
+      interview: 'Invited to interview',
+      offer: 'Got an offer',
+      rejected: 'Rejected',
+      noResponse: 'No reply for 10+ days',
+    },
+    few: 'a few',
+    people: 'people',
+    testTypesTitle: 'Tests received',
+    testTypes: {
+      english: 'English',
+      technical: 'Technical',
+      personality: 'Personality',
+      other: 'Other',
+    },
+    median: 'First reply (median)',
+    medianBuckets: {
+      this_week: 'within a week',
+      one_two_weeks: '1–2 weeks',
+      two_four_weeks: '2–4 weeks',
+      over_month: 'over a month',
+    },
+    you: 'Your status',
+    youSteps: {
+      applied: 'You applied',
+      test_received: 'You got a test',
+      test_completed: 'You completed the test',
+      interview: 'You are interviewing',
+      offer: 'You got an offer',
+      rejected: 'You were rejected',
+      no_response: 'You got no reply',
+    },
+    since: {
+      this_week: 'last change this week',
+      one_two_weeks: 'last change 1–2 weeks ago',
+      two_four_weeks: 'last change 2–4 weeks ago',
+      over_month: 'last change over a month ago',
+    },
+    rates: {
+      respondedWithinWeek: 'Applicants who got a reply within a week',
+      interviewWithinWeekAfterTest: 'Test takers invited to interview within a week',
+      offerAfterInterview: 'Interviewees who got an offer',
+    },
+    rateFew: 'a few people',
+    privacy:
+      'No identities are shared. Groups of 1–2 people show as “a few”, dates are shown as ranges and changes from the last 24 hours are not counted.',
+  },
   admin: {
     title: 'Admin',
     card: 'AI usage and cost',
@@ -726,6 +798,10 @@ export const en: Messages = {
       costUsd: 'Estimated total cost',
       averageCostPerUserUsd: 'Average cost per user',
     },
+    pulseCard: 'Job Pulse',
+    pulseFlagged: 'Flagged applications',
+    pulseFlaggedHint:
+      'Applications with 3 or more stage changes within 60 seconds; excluded from Job Pulse statistics.',
   },
   errors: {
     unexpected: 'Something went wrong.',

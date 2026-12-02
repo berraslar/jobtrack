@@ -27,6 +27,8 @@ export interface SessionLookup {
   mfaPending: boolean;
   lastSeenAt: Date;
   expiresAt: Date;
+  /** FR-28: kullanıcının kabul ettiği metin sürümü. */
+  termsVersion: string | null;
 }
 
 /** Giriş öncesi arama: SECURITY DEFINER fonksiyonu, RLS dışında yalnızca gereken sütunları döner. */
@@ -51,8 +53,9 @@ export async function findSessionByTokenHash(
     mfa_pending: boolean;
     last_seen_at: string | Date;
     expires_at: string | Date;
+    terms_version: string | null;
   }>(
-    sql`select id, user_id, mfa_pending, last_seen_at, expires_at from auth_find_session(${tokenHash})`,
+    sql`select id, user_id, mfa_pending, last_seen_at, expires_at, terms_version from auth_find_session(${tokenHash})`,
   );
   const row = rows[0];
   if (!row) return null;
@@ -62,6 +65,7 @@ export async function findSessionByTokenHash(
     mfaPending: row.mfa_pending,
     lastSeenAt: new Date(row.last_seen_at),
     expiresAt: new Date(row.expires_at),
+    termsVersion: row.terms_version,
   };
 }
 

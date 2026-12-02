@@ -28,7 +28,7 @@ export async function accountRoutes(app: FastifyInstance, opts: AccountRoutesOpt
   const { service } = opts;
 
   /** FR-28: güncel Kullanım Koşulları ve Aydınlatma Metni'nin okunduğu onayı. */
-  app.post('/terms', async (request, reply) => {
+  app.post('/terms', { config: { termsExempt: true } }, async (request, reply) => {
     const { termsVersion } = termsAcceptanceSchema.parse(request.body);
     await service.acceptTerms(requireUserId(request), termsVersion);
     return reply.status(204).send();
@@ -37,7 +37,7 @@ export async function accountRoutes(app: FastifyInstance, opts: AccountRoutesOpt
   /** FR-14: verinin tamamını indir. Dosya adı tarih içerir; yanıt önbelleğe alınmaz. */
   app.get(
     '/export',
-    { config: { rateLimit: { max: 10, timeWindow: TEN_MINUTES } } },
+    { config: { termsExempt: true, rateLimit: { max: 10, timeWindow: TEN_MINUTES } } },
     async (request, reply) => {
       const userId = requireUserId(request);
       const { format } = exportQuerySchema.parse(request.query);
@@ -64,7 +64,7 @@ export async function accountRoutes(app: FastifyInstance, opts: AccountRoutesOpt
   /** FR-14, ADR-0007: silme onayı için e-postaya 2 dakika geçerli kod gönderir. */
   app.post(
     '/deletion-code',
-    { config: { rateLimit: { max: 5, timeWindow: TEN_MINUTES } } },
+    { config: { termsExempt: true, rateLimit: { max: 5, timeWindow: TEN_MINUTES } } },
     async (request): Promise<EmailCodeTiming> => {
       const session = request.session;
       if (!session) throw unauthorized();
@@ -78,7 +78,7 @@ export async function accountRoutes(app: FastifyInstance, opts: AccountRoutesOpt
    */
   app.delete(
     '/',
-    { config: { rateLimit: { max: 5, timeWindow: TEN_MINUTES } } },
+    { config: { termsExempt: true, rateLimit: { max: 5, timeWindow: TEN_MINUTES } } },
     async (request, reply) => {
       const userId = requireUserId(request);
       const input = accountDeleteSchema.parse(request.body);

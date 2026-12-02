@@ -863,6 +863,8 @@ export const enApiErrors: Partial<Record<string, string>> = {
   job_description_missing: 'Paste and save the job posting first.',
   master_cv_missing: 'Save your master CV first.',
   tailor_rate_limited: 'Too many tailoring requests in a short time. Try again in a minute.',
+  terms_reaccept_required:
+    'Confirm the current Terms of Use and KVKK Information Notice to continue.',
   tailor_quota_exceeded:
     'You have used all your tailorings for this month. Upgrade to Premium for more tailorings each month.',
   job_description_too_long:

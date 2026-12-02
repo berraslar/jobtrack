@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import { safeEqual } from '../lib/crypto.js';
-import { forbidden, unauthorized } from '../lib/errors.js';
+import { forbidden, termsReacceptRequired, unauthorized } from '../lib/errors.js';
 import type { AuthService, AuthenticatedSession } from '../modules/auth/auth.service.js';
 
 /**
@@ -15,6 +15,11 @@ export type AccessLevel = 'public' | 'pending' | 'user';
 declare module 'fastify' {
   interface FastifyContextConfig {
     access?: AccessLevel;
+    /**
+     * FR-28: metin sürümü güncel olmayan kullanıcıya da açık (onay, çıkış, oturum bilgisi, dışa
+     * aktarma, hesap silme). Belirtilmezse yeniden onay gerekir (403).
+     */
+    termsExempt?: boolean;
   }
   interface FastifyRequest {
     session: AuthenticatedSession | null;
@@ -67,6 +72,11 @@ async function authGuard(app: FastifyInstance, opts: AuthGuardOptions) {
       const header = request.headers['x-csrf-token'];
       const expected = opts.authService.csrfTokenFor(session.token);
       if (typeof header !== 'string' || !safeEqual(header, expected)) throw forbidden();
+    }
+
+    // FR-28: güncel metinleri onaylamamış kullanıcı yalnızca muaf uçları kullanabilir.
+    if (access === 'user' && !session.termsCurrent && !request.routeOptions.config.termsExempt) {
+      throw termsReacceptRequired();
     }
 
     request.session = session;

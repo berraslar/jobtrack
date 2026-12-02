@@ -117,6 +117,46 @@ describe('Kullanım Koşulları ve Aydınlatma Metni onayı (FR-28)', () => {
   });
 });
 
+describe('yeniden onay sunucuda zorunlu (FR-28)', () => {
+  it('sürümü güncel olmayan kullanıcı yalnızca onay, çıkış, oturum bilgisi, dışa aktarma ve silmeyi kullanabilir', async () => {
+    const agent = new TestAgent(app);
+    const address = email();
+    await agent.register(address, PASSWORD);
+    expect((await agent.request('GET', '/api/applications')).statusCode).toBe(200);
+    await admin`UPDATE users SET terms_version = '2020-01-01' WHERE email = ${address}`;
+
+    // Muaf olmayan uçlar: okuma da yazma da 403.
+    for (const [method, url, body] of [
+      ['GET', '/api/applications', undefined],
+      ['POST', '/api/applications', { companyName: 'Acme', positionTitle: 'X' }],
+      ['GET', '/api/settings', undefined],
+      ['PATCH', '/api/settings', { followUpDays: 7 }],
+      ['GET', '/api/auth/sessions', undefined],
+    ] as const) {
+      const res = await agent.request(method, url, body);
+      expect(res.statusCode, `${method} ${url}`).toBe(403);
+      expect(res.json<{ code: string }>().code).toBe('terms_reaccept_required');
+    }
+
+    // Muaf uçlar.
+    expect((await agent.request('GET', '/api/auth/me')).json<MeResponse>().termsAccepted).toBe(
+      false,
+    );
+    expect((await agent.request('GET', '/api/account/export?format=json')).statusCode).toBe(200);
+    expect((await agent.request('POST', '/api/account/deletion-code', {})).statusCode).toBe(200);
+    // Silme ucuna ulaşılır (403 değil); eksik gövde doğrulamada reddedilir.
+    expect((await agent.request('DELETE', '/api/account', {})).statusCode).toBe(400);
+
+    // Onaydan sonra her şey açılır.
+    expect((await agent.request('POST', '/api/account/terms', TERMS)).statusCode).toBe(204);
+    expect((await agent.request('GET', '/api/applications')).statusCode).toBe(200);
+
+    // Çıkış da muaf.
+    await admin`UPDATE users SET terms_version = NULL WHERE email = ${address}`;
+    expect((await agent.request('POST', '/api/auth/logout', {})).statusCode).toBe(204);
+  });
+});
+
 describe('güvenlik olay kayıtları 1 yıl saklanır (ADR-0014)', () => {
   it('1 yıldan eski kayıtlar API açılışında silinir; yenileri kalır', async () => {
     const agent = new TestAgent(app);

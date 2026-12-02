@@ -161,9 +161,12 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRoutesOptions) 
     },
   );
 
-  app.get('/me', async (request): Promise<MeResponse> => authService.me(requireSession(request)));
+  // FR-28: onay ekranını gösterebilmek (termsAccepted) ve CSRF token'ı için yeniden onaydan muaf.
+  app.get('/me', { config: { termsExempt: true } }, async (request): Promise<MeResponse> =>
+    authService.me(requireSession(request)),
+  );
 
-  app.post('/logout', async (request, reply) => {
+  app.post('/logout', { config: { termsExempt: true } }, async (request, reply) => {
     await authService.logout(requireSession(request));
     clearSessionCookie(reply);
     return reply.status(204).send();

@@ -1,10 +1,11 @@
 import { LEGAL_VERSION, termsAcceptanceSchema } from '@jobtrack/shared';
 import { useState, type SubmitEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { TermsCheckbox } from '../../components/TermsCheckbox';
 import { Alert, Button } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { api } from '../../lib/api';
-import { useRefreshMe } from '../../lib/auth';
+import { useRefreshMe, useSignedOut } from '../../lib/auth';
 import { AuthLayout } from '../AuthLayout';
 
 /** FR-28: kabul edilen metin sürümü güncel değilse girişte bir kez onay istenir. */
@@ -12,6 +13,8 @@ export function TermsGate() {
   const { t, errorMessage, issueMessage } = useI18n();
   const g = t.legal.gate;
   const refreshMe = useRefreshMe();
+  const signOut = useSignedOut();
+  const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
@@ -42,6 +45,18 @@ export function TermsGate() {
     }
   };
 
+  // Onaylamak istemeyen kullanıcı çıkabilir (çıkış yeniden onaydan muaftır).
+  const logout = async () => {
+    setPending(true);
+    try {
+      await api('/auth/logout', { method: 'POST' });
+    } finally {
+      await signOut();
+      setPending(false);
+      void navigate('/giris');
+    }
+  };
+
   return (
     <AuthLayout>
       <h1 className="mb-3 text-[2rem] leading-tight font-bold tracking-[-0.035em]">{g.title}</h1>
@@ -51,6 +66,9 @@ export function TermsGate() {
         <TermsCheckbox error={fieldError} />
         <Button type="submit" disabled={pending}>
           {g.submit}
+        </Button>
+        <Button variant="secondary" disabled={pending} onClick={() => void logout()}>
+          {t.nav.logout}
         </Button>
       </form>
     </AuthLayout>

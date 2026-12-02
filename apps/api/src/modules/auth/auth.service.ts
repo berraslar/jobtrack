@@ -84,6 +84,8 @@ export interface AuthenticatedSession {
   userId: string;
   mfaPending: boolean;
   token: string;
+  /** FR-28: kabul edilen metin sürümü güncel mi; değilse çoğu istek 403 alır (auth-guard). */
+  termsCurrent: boolean;
 }
 
 /** Bekleyen kaydın çerez değeri (FR-01/FR-18). */
@@ -529,7 +531,13 @@ export class AuthService {
     if (now.getTime() - found.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
       await withUserTx(this.db, found.userId, (tx) => repo.touchSession(tx, found.id, now));
     }
-    return { sessionId: found.id, userId: found.userId, mfaPending: found.mfaPending, token };
+    return {
+      sessionId: found.id,
+      userId: found.userId,
+      mfaPending: found.mfaPending,
+      token,
+      termsCurrent: found.termsVersion === LEGAL_VERSION,
+    };
   }
 
   async me(session: AuthenticatedSession): Promise<MeResponse> {

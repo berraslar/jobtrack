@@ -50,12 +50,13 @@ const OUTPUT: TailorOutput = {
 };
 
 describe('uyarlanmış CV birleştirme (FR-24)', () => {
-  it('Ana CV’den yalnızca başlığı ve eğitimi ayırır', () => {
+  it('Ana CV’den başlığı ve aynen kalan bölümleri ayırır', () => {
     const master = splitMasterCv(MASTER);
-    expect(master).toEqual({
-      header: '# Ayşe Yılmaz\nayse@example.com | +90 532 000 00 00',
-      education: 'Örnek Üniversitesi, Bilgisayar Mühendisliği, 2022 - 2026\nGNO: 3.21/4.00',
-    });
+    expect(master.header).toBe('# Ayşe Yılmaz\nayse@example.com | +90 532 000 00 00');
+    expect(master.kept.map(({ section, body }) => [section.tr, body])).toEqual([
+      ['Eğitim', 'Örnek Üniversitesi, Bilgisayar Mühendisliği, 2022 - 2026\nGNO: 3.21/4.00'],
+      ['Diller', 'Türkçe, İngilizce (B2)'],
+    ]);
   });
 
   it('büyük harfli İngilizce Ana CV’nin bölümleri tekrar etmez, tek dilde birleşir', () => {
@@ -77,20 +78,47 @@ Işık University — B.Sc. in Software Engineering | 2021 – 2026
 ## SKILLS
 Languages: C, Java
 
+## Programming Languages
+Python
+
 ## CERTIFICATIONS
-CyberStart 2.0
+CyberStart 2.0 — IBM SkillsBuild × Kodluyoruz (Completed, August 2026)
 
 ## LANGUAGES
-Turkish — Native`;
+Turkish — Native | English — Professional
+
+## EXTRACURRICULAR ACTIVITIES
+Photography Club Manager — Led the club for one year.`;
     const master = splitMasterCv(english);
-    expect(master.education).toBe('Işık University — B.Sc. in Software Engineering | 2021 – 2026');
     const cv = assembleCv(master, renderTailoredSections(OUTPUT, 'tr'), 'tr');
-    for (const leftover of ['WORK EXPERIENCE', 'SKILLS', 'CERTIFICATIONS', 'LANGUAGES', 'Agile']) {
+    for (const leftover of ['WORK EXPERIENCE', 'SKILLS', 'Programming', 'Agile', 'graduate']) {
       expect(cv).not.toContain(leftover);
     }
-    expect(cv).toContain('## Eğitim\nIşık University');
-    expect(cv.match(/^## /gm)).toEqual(['## ', '## ', '## ', '## ']);
-    expect(assembleCv(master, '## Summary\nx', 'en')).toContain('## Education\n');
+    // Başlıklar ilanın dilinde, gövdeler Ana CV'deki gibi birebir; model bunlara dokunmaz.
+    expect(cv.split('## Beceriler\nReact, SQL\n\n')[1]).toBe(
+      [
+        '## Eğitim\nIşık University — B.Sc. in Software Engineering | 2021 – 2026',
+        '## Sertifikalar\nCyberStart 2.0 — IBM SkillsBuild × Kodluyoruz (Completed, August 2026)',
+        '## Diller\nTurkish — Native | English — Professional',
+        '## Etkinlikler\nPhotography Club Manager — Led the club for one year.',
+      ].join('\n\n'),
+    );
+    expect(cv.match(/^## .*/gm)).toEqual([
+      '## Özet',
+      '## Deneyim',
+      '## Beceriler',
+      '## Eğitim',
+      '## Sertifikalar',
+      '## Diller',
+      '## Etkinlikler',
+    ]);
+    expect(assembleCv(master, '## Summary\nx', 'en').match(/^## .*/gm)).toEqual([
+      '## Summary',
+      '## Education',
+      '## Certifications',
+      '## Languages',
+      '## Activities',
+    ]);
   });
 
   it('modelin bölümlerini ilanın dilinde başlıklarla kurar; madde işaretlerini temizler', () => {
@@ -120,7 +148,7 @@ Turkish — Native`;
     expect(nested).toContain('### Stajyer — Acme A.Ş. · Temmuz 2025 - Eylül 2025 (2 ay)\n');
   });
 
-  it('sonuç: başlık, modelin bölümleri, eğitim; eski özet, beceriler ve diller eklenmez', () => {
+  it('sonuç: başlık, modelin bölümleri, aynen kalanlar; eski özet ve beceriler eklenmez', () => {
     const master = splitMasterCv(MASTER);
     const cv = assembleCv(master, renderTailoredSections(OUTPUT, 'tr'), 'tr');
     expect(cv.startsWith('# Ayşe Yılmaz\nayse@example.com')).toBe(true);
@@ -128,10 +156,9 @@ Turkish — Native`;
     expect(cv).toContain('GNO: 3.21/4.00');
     expect(cv).not.toContain('Çalışkan');
     expect(cv.match(/## Beceriler/g)).toHaveLength(1);
-    expect(cv).not.toContain('## Diller');
     expect(
       cv.endsWith(
-        '## Eğitim\nÖrnek Üniversitesi, Bilgisayar Mühendisliği, 2022 - 2026\nGNO: 3.21/4.00',
+        '## Eğitim\nÖrnek Üniversitesi, Bilgisayar Mühendisliği, 2022 - 2026\nGNO: 3.21/4.00\n\n## Diller\nTürkçe, İngilizce (B2)',
       ),
     ).toBe(true);
   });
@@ -139,13 +166,13 @@ Turkish — Native`;
   it('bölüm başlığı olmayan Ana CV’de yalnızca ilk paragraf başlıktır', () => {
     expect(splitMasterCv('# Ad\niletişim\n\nserbest metin\n- madde')).toEqual({
       header: '# Ad\niletişim',
-      education: '',
+      kept: [],
     });
   });
 
   it('tek sayfa bütçesinden sabit bölümler düşülür; alt sınır 800', () => {
     const master = splitMasterCv(MASTER);
-    const fixed = [master.header, master.education].join('\n\n').length;
+    const fixed = [master.header, ...master.kept.map((k) => k.body)].join('\n\n').length;
     expect(remainingBudget(master, 2200)).toBe(2200 - fixed);
     expect(remainingBudget(master, 100)).toBe(800);
   });

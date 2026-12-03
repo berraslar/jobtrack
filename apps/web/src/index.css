@@ -396,8 +396,10 @@ a {
  * .print-area görünür; ekrandaki uygulama ve zemin ışıkları gizlenir.
  */
 @media print {
+  /* Kenar boşluğu sıfırken tarayıcı başlık/altbilgi (tarih, başlık, adres, sayfa no) basmaz;
+     boşluk yazdırma alanının iç boşluğuna taşındı (lib/one-page.ts ölçüleri aynı kalır). */
   @page {
-    margin: 16mm 14mm;
+    margin: 0;
   }
 
   body {
@@ -415,6 +417,9 @@ a {
     display: block !important;
     position: absolute;
     inset: 0;
+    padding: 16mm 14mm;
+    /* İkinci sayfaya taşarsa üst/alt boşluk her sayfada tekrarlanır. */
+    box-decoration-break: clone;
   }
 }
 
@@ -480,6 +485,11 @@ a {
 
 .cv-print li {
   break-inside: avoid;
+}
+
+/* Adres ve e-postalar "berra-/salar" gibi tirelerinden bölünmez (lib/markdown.tsx). */
+.cv-print .cv-nowrap {
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

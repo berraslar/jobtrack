@@ -12,10 +12,8 @@ Tüm çerezler yalnızca şifreli bağlantıda gönderilir (Secure), tarayıcıd
 
 ## Tarayıcı depolaması
 
-- **`jobtrack-theme`:** seçtiğiniz açık/koyu temayı hatırlar.
-- **`jobtrack-locale`:** seçtiğiniz arayüz dilini hatırlar.
-
-Bu bilgiler yalnızca tarayıcınızda tutulur ve sunucuya gönderilmez.
+- **`jobtrack-theme`:** seçtiğiniz açık/koyu temayı hatırlar. Yalnızca tarayıcınızda tutulur ve sunucuya gönderilmez.
+- **`jobtrack-locale`:** seçtiğiniz arayüz dilini hatırlar. Tarayıcınızda tutulur; oturum açtıysanız ve Kullanım Koşulları'nı kabul ettiyseniz dil tercihiniz hesap ayarlarınıza da kaydedilir.
 
 ## Performans ölçümleri
 

@@ -6,7 +6,7 @@ Bu politika, JobTrack hizmetinde (bundan sonra "Hizmet") hangi kişisel verileri
 
 ## İşlediğimiz veriler
 
-- **Hesap bilgileri:** e-posta adresi, parolanızın geri çevrilemez özeti (Argon2id; parolanın kendisi saklanmaz), arayüz dili, iki adımlı doğrulama açıksa şifrelenmiş doğrulama anahtarı, plan bilgisi (ücretsiz/premium).
+- **Hesap bilgileri:** e-posta adresi, parolanızın geri çevrilemez özeti (Argon2id; parolanın kendisi saklanmaz), arayüz dili (tarayıcınızda da tutulur; hesabınıza yalnızca oturum açıp Kullanım Koşulları'nı kabul ettikten sonra kaydedilir), iki adımlı doğrulama açıksa şifrelenmiş doğrulama anahtarı, plan bilgisi (ücretsiz/premium).
 - **Başvuru kayıtları:** girdiğiniz şirket, pozisyon, ilan bağlantısı ve metni, kaynak, konum, çalışma şekli, maaş beklentisi, başvuru tarihi, aşamalar ve geçmişi, test türü, notlar ve etkinlikler (mülakat, e-posta, telefon, ödev).
 - **Profil ve CV:** profilinize yazdığınız ad, unvan, iletişim bilgileri, bağlantılar, özet, deneyim ve eğitim; yüklediğiniz CV dosyaları; Ana CV metniniz ve uyarlanmış CV sürümleriniz.
 - **Oturum ve güvenlik kayıtları:** oturum anahtarının özeti (anahtarın kendisi saklanmaz), tarayıcı bilgisi (user agent), güvenilen cihaz kaydı; giriş, başarısız giriş, iki adımlı doğrulama değişikliği, dışa aktarma ve hesap silme olayları (IP adresi yalnızca anahtarlı özet olarak).

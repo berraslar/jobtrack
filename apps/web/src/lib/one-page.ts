@@ -1,7 +1,7 @@
 // FR-23, FR-24: CV'nin tek A4 sayfaya sığıp sığmadığını ölçer. Ölçüm, PDF ile aynı biçimde
 // (.cv-print) ve yazdırma alanının genişliğinde, ekran dışındaki bir öğede yapılır.
 
-/** A4 (210 × 297 mm) eksi @page kenar boşlukları (16 mm üst/alt, 14 mm sol/sağ; index.css). */
+/** A4 (210 × 297 mm) eksi yazdırma kenar boşlukları (16 mm üst/alt, 14 mm sol/sağ; index.css .print-area). */
 export const PAGE_CONTENT_WIDTH_MM = 182;
 export const PAGE_CONTENT_HEIGHT_MM = 265;
 const MM_TO_PX = 96 / 25.4;

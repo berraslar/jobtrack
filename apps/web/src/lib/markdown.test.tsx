@@ -32,4 +32,23 @@ describe('Markdown (yazdırma görünümü, FR-24)', () => {
     expect(container.textContent).toContain('Profil (javascript:alert(1))');
     expect(container.textContent).toContain('<img src=x onerror=alert(1)>');
   });
+
+  it('e-posta ve adresler satır sonunda bölünmez; düz metin aynen kalır', () => {
+    const { container } = render(
+      <Markdown
+        source={
+          'Istanbul | x.y@example.com | linkedin.com/in/berra-salar-07483421b | [GitHub](https://github.com/ab-cd)'
+        }
+      />,
+    );
+    const kept = [...container.querySelectorAll('.cv-nowrap')].map((el) => el.textContent);
+    expect(kept).toEqual([
+      'x.y@example.com',
+      'linkedin.com/in/berra-salar-07483421b',
+      'https://github.com/ab-cd',
+    ]);
+    expect(container.textContent).toBe(
+      'Istanbul | x.y@example.com | linkedin.com/in/berra-salar-07483421b | GitHub (https://github.com/ab-cd)',
+    );
+  });
 });

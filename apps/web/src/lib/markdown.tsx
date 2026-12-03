@@ -52,23 +52,38 @@ export function parseBlocks(markdown: string): Block[] {
 const INLINE =
   /\*\*([^*\n]{1,500})\*\*|\*([^*\n]{1,500})\*|_([^_\n]{1,500})_|`([^`\n]{1,500})`|\[([^\]\n]{1,300})\]\(([^)\s]{1,2048})\)/g;
 
+/** E-posta ya da yollu adres ("linkedin.com/in/ad-soyad"): CV'de satır sonunda bölünmez. */
+const LINK_LIKE =
+  /([^\s@|()]{1,200}@[^\s@|()]{1,200}\.[a-z]{2,}|[^\s|()]{1,200}\.[a-z]{2,}\/[^\s|()]{0,500})/gi;
+
 /** Satır içi biçimleri React öğelerine çevirir; geri kalan her şey düz metindir. */
 export function renderInline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let key = 0;
+  const plain = (segment: string) => {
+    segment.split(LINK_LIKE).forEach((part, i) => {
+      if (i % 2 === 1)
+        out.push(
+          <span key={key++} className="cv-nowrap">
+            {part}
+          </span>,
+        );
+      else if (part) out.push(part);
+    });
+  };
   for (const match of text.matchAll(INLINE)) {
-    if (match.index > last) out.push(text.slice(last, match.index));
+    if (match.index > last) plain(text.slice(last, match.index));
     const [, bold, italic, italic2, code, linkText, linkUrl] = match;
     if (bold !== undefined) out.push(<strong key={key++}>{bold}</strong>);
     else if (italic !== undefined || italic2 !== undefined)
       out.push(<em key={key++}>{italic ?? italic2}</em>);
     else if (code !== undefined) out.push(<code key={key++}>{code}</code>);
     else if (linkText !== undefined)
-      out.push(linkText === linkUrl ? linkText : `${linkText} (${linkUrl ?? ''})`);
+      plain(linkText === linkUrl ? linkText : `${linkText} (${linkUrl ?? ''})`);
     last = match.index + match[0].length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) plain(text.slice(last));
   return out;
 }
 

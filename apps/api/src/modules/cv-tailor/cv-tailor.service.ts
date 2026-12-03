@@ -316,7 +316,7 @@ export class CvTailorService {
     const last = usages.at(-1);
 
     return {
-      tailoredMarkdown: assembleCv(sections, tailored.text),
+      tailoredMarkdown: assembleCv(sections, tailored.text, analysis.language),
       matchScore: output.uyum_puani,
       matchExplanation: restore(output.uyum_aciklamasi),
       matchedSkills,

@@ -1,30 +1,23 @@
 import type { JobAnalysis, TailorOutput } from '@jobtrack/shared';
 
-// FR-24: uyarlanmış CV'nin Markdown'ını sunucu kurar. Ad, iletişim satırları ve modelin yazmadığı
-// bölümler (eğitim, diller, sertifikalar…) Ana CV'den aynen alınır; model yalnızca özet, deneyim,
-// projeler ve becerileri yazar. Böylece bu bölümler modelden hiç geçmeden korunur.
+// FR-24: uyarlanmış CV'nin Markdown'ını sunucu kurar. Ana CV'den yalnızca ad, iletişim satırları ve
+// eğitim bölümü aynen alınır; geri kalan her şey (özet, deneyim, projeler, beceriler) modelin
+// yazdığı alanlardan, ilanın dilinde gelir. Ana CV'nin diğer bölümleri eklenmez: aksi hâlde içerik
+// tekrar eder ve iki dil karışır.
 
-type Kind = 'summary' | 'experience' | 'projects' | 'skills' | 'verbatim';
-
-/** Ana CV'deki "## " bölümünün başlığına göre modelin yeniden yazdığı bölüm mü, aynen mi kalır. */
-const KINDS: [Exclude<Kind, 'verbatim'>, RegExp][] = [
-  ['summary', /özet|hakkımda|profil|summary|profile|about|objective/],
-  ['experience', /deneyim|tecrübe|iş geçmişi|experience|employment|work history/],
-  ['projects', /proje|project/],
-  ['skills', /beceri|yetenek|yetkinlik|teknik bilgi|skill|competenc|technolog/],
-];
+/** Eğitim bölümünün başlığı. İki küçültme birlikte denenir: Türkçe yerelde "EDUCATION" →
+ *  "educatıon" (noktasız ı) olur, yerelsiz küçültmede "EĞİTİM" → "eği̇ti̇m" olur. */
+const EDUCATION = /eğitim|öğrenim|education/;
 
 export interface MasterSections {
   /** "## " ilk bölümden önceki her şey: ad ve iletişim satırları. */
   header: string;
-  /** Aynen korunacak bölümler, Ana CV'deki sırasıyla (başlıklarıyla birlikte). */
-  verbatim: string[];
+  /** Eğitim bölümlerinin gövdesi (başlıksız); başlık ilanın dilinde yeniden yazılır. */
+  education: string;
 }
 
-function kindOf(heading: string): Kind {
-  const lower = heading.toLocaleLowerCase('tr');
-  return KINDS.find(([, pattern]) => pattern.test(lower))?.[0] ?? 'verbatim';
-}
+const isEducation = (heading: string) =>
+  EDUCATION.test(heading.toLocaleLowerCase('tr')) || EDUCATION.test(heading.toLowerCase());
 
 export function splitMasterCv(markdown: string): MasterSections {
   const lines = markdown.replace(/\r\n?/g, '\n').trim().split('\n');
@@ -32,27 +25,35 @@ export function splitMasterCv(markdown: string): MasterSections {
   if (first === -1) {
     // Bölüm başlığı yoksa yalnızca ilk boş satıra kadarki kısım (ad ve iletişim) başlıktır.
     const blank = lines.findIndex((line) => line.trim() === '');
-    return { header: lines.slice(0, blank === -1 ? 1 : blank).join('\n'), verbatim: [] };
+    return { header: lines.slice(0, blank === -1 ? 1 : blank).join('\n'), education: '' };
   }
-  const verbatim: string[][] = [];
+  const education: string[] = [];
   let keep = false;
   for (const line of lines.slice(first)) {
-    if (line.startsWith('## ')) {
-      keep = kindOf(line.slice(3)) === 'verbatim';
-      if (keep) verbatim.push([line]);
-    } else if (keep) {
-      verbatim.at(-1)?.push(line);
-    }
+    if (line.startsWith('## ')) keep = isEducation(line.slice(3));
+    else if (keep) education.push(line);
   }
   return {
     header: lines.slice(0, first).join('\n').trim(),
-    verbatim: verbatim.map((section) => section.join('\n').trim()),
+    education: education.join('\n').trim(),
   };
 }
 
 const HEADINGS = {
-  tr: { summary: 'Özet', experience: 'Deneyim', projects: 'Projeler', skills: 'Beceriler' },
-  en: { summary: 'Summary', experience: 'Experience', projects: 'Projects', skills: 'Skills' },
+  tr: {
+    summary: 'Özet',
+    experience: 'Deneyim',
+    projects: 'Projeler',
+    skills: 'Beceriler',
+    education: 'Eğitim',
+  },
+  en: {
+    summary: 'Summary',
+    experience: 'Experience',
+    projects: 'Projects',
+    skills: 'Skills',
+    education: 'Education',
+  },
 } as const;
 
 /** PDF'ten kalan madde işaretleri ("•", "▪", "-") model metnine sızarsa temizlenir. */
@@ -85,13 +86,20 @@ export function renderTailoredSections(
   return parts.join('\n\n');
 }
 
-/** Başlık + modelin bölümleri + Ana CV'den aynen kalan bölümler. */
-export function assembleCv(master: MasterSections, tailoredSections: string): string {
-  return [master.header, tailoredSections, ...master.verbatim].filter(Boolean).join('\n\n');
+/** Ad ve iletişim, modelin bölümleri, Ana CV'nin eğitim bölümü (başlığı ilanın dilinde). */
+export function assembleCv(
+  master: MasterSections,
+  tailoredSections: string,
+  language: JobAnalysis['language'],
+): string {
+  const education =
+    master.education &&
+    `## ${(language === 'en' ? HEADINGS.en : HEADINGS.tr).education}\n${master.education}`;
+  return [master.header, tailoredSections, education].filter(Boolean).join('\n\n');
 }
 
 /** Tek sayfa isteğinde modelin yazacağı bölümlere kalan karakter bütçesi. */
 export function remainingBudget(master: MasterSections, total: number): number {
-  const fixed = [master.header, ...master.verbatim].join('\n\n').length;
+  const fixed = [master.header, master.education].join('\n\n').length;
   return Math.max(800, total - fixed);
 }

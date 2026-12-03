@@ -46,7 +46,7 @@ B. The CV text was extracted from a PDF, so its Markdown may be messy: broken li
 C. You write only these parts. The server adds the name, contact details, education, certifications, languages and extracurricular activities exactly as in the CV, so never write, rewrite or translate them. Other CV sections are left out of the tailored CV.
 D. "deneyim": every role from the CV's experience (work, internships, volunteering), most relevant first. Copy "baslik" (title), "sirket" (company) and "tarih" (dates, including any duration such as "2 ay" or "6 months") exactly as written in the CV. Rewrite its bullets in "maddeler": each starts with a strong action verb in the output language (Turkish first-person past tense such as "Geliştirdim", "Tasarladım", "Optimize ettim"; English past tense such as "Built", "Designed", "Optimized"; present tense for a current role), says what was done with which tools, and ends with the result if the CV states one. Keep every number and metric. One idea per bullet, at most 5 bullets per role, no filler.
 E. "projeler": the CV's projects, most relevant first, rewritten the same way. Leave empty if the CV has none.
-F. "ozet": a 2–3 sentence professional summary written for this specific job: who the candidate is (field, level and experience exactly as the CV states), the 2–3 strengths most relevant to the job, and what they bring to it. No clichés ("hard-working", "team player", "passionate", "çalışkan", "dinamik", "takım çalışmasına yatkın") and no first-person pronouns.
+F. "ozet": a 2–3 sentence professional summary written for this specific job: who the candidate is (field, level and experience exactly as the CV states), the 2–3 strengths most relevant to the job, and what they bring to it. No clichés ("hard-working", "team player", "passionate", "çalışkan", "dinamik", "takım çalışmasına yatkın") and no first-person pronouns. Student or graduate: compare the education's graduation date in the CV with today's date given in the request (a year alone means June of that year). If that date has passed, call the candidate a graduate ("mezun", "graduate"), never a student ("öğrencisi", "student"); use student only for a graduation date still in the future or written as expected ("beklenen", "expected").
 G. Where the CV describes the same thing with different words, use the job's exact keyword (for example the CV says "ML models" and the job says "machine learning") so ATS filters match. Only when the meaning is truly the same, and naturally: never stuff keywords.
 H. "beceriler": the skills stated in the CV, ordered by relevance to the job (required first, then preferred, then the rest); drop ones clearly irrelevant to the role.
 I. "eslesen_beceriler": the job's required or preferred skills that the CV shows evidence for. "eksik_beceriler": the job's required or preferred skills the CV does not show; these are suggestions for the candidate, never add them to the CV.
@@ -90,8 +90,9 @@ export function tailorInstruction(input: Pick<TailorInput, 'lengthBudget'>): str
 const LANGUAGE_NAMES = { tr: 'Turkish', en: 'English' } as const;
 
 /** Kullanıcı mesajı: ilan analizi ve maskelenmiş CV, açıkça ayrılmış bloklar hâlinde. */
-export function tailorPrompt(input: TailorInput): string {
+export function tailorPrompt(input: TailorInput, today = new Date()): string {
   return [
+    `Today's date: ${today.toISOString().slice(0, 10)}`,
     `Position: ${input.positionTitle}`,
     `Company: ${input.companyName}`,
     `Output language: ${LANGUAGE_NAMES[input.analysis.language]} (the job posting's language)`,

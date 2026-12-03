@@ -2,6 +2,7 @@ import type { TailorOutput } from '@jobtrack/shared';
 import { describe, expect, it } from 'vitest';
 import {
   assembleCv,
+  keepDurations,
   remainingBudget,
   renderTailoredSections,
   splitMasterCv,
@@ -175,5 +176,35 @@ Photography Club Manager — Led the club for one year.`;
     const fixed = [master.header, ...master.kept.map((k) => k.body)].join('\n\n').length;
     expect(remainingBudget(master, 2200)).toBe(2200 - fixed);
     expect(remainingBudget(master, 100)).toBe(800);
+  });
+
+  it('model tarihin yanındaki süreyi düşürürse Ana CV’deki hâliyle geri eklenir', () => {
+    const master = `## Deneyim
+### Stajyer — FLO (Ağustos 2025 (1 ay))
+### Stajyer — Şef | Haziran 2024 - Ağustos 2024, 3 months
+### Gönüllü — Dernek (2023)
+### Stajyer — Acme (Temmuz 2025 - Eylül 2025, 2 ay)`;
+    const role = (tarih: string) => ({ baslik: 'Stajyer', sirket: 'X', tarih, maddeler: [] });
+    const out = keepDurations(
+      {
+        ...OUTPUT,
+        deneyim: [
+          role('Ağustos 2025'),
+          role('Haziran 2024 - Ağustos 2024'),
+          role('2023'),
+          role('Temmuz 2025 - Eylül 2025, 2 ay'),
+          role(''),
+        ],
+      },
+      master,
+    );
+    expect(out.deneyim.map((r) => r.tarih)).toEqual([
+      'Ağustos 2025 (1 ay)',
+      'Haziran 2024 - Ağustos 2024, 3 months',
+      '2023',
+      'Temmuz 2025 - Eylül 2025, 2 ay',
+      '',
+    ]);
+    expect(renderTailoredSections(out, 'tr')).toContain('### Stajyer — X · Ağustos 2025 (1 ay)\n');
   });
 });

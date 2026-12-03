@@ -26,6 +26,7 @@ import { disabledExtractor, unreadable, type TextExtractor } from '../profile/cv
 import { getProfile } from '../profile/profile.repository.js';
 import {
   assembleCv,
+  keepDurations,
   remainingBudget,
   renderTailoredSections,
   splitMasterCv,
@@ -300,7 +301,10 @@ export class CvTailorService {
 
     const restore = (text: string) => restorePii(text, mapping).text;
     const restoreAll = (items: string[]) => items.map(restore);
-    const tailored = restorePii(renderTailoredSections(output, analysis.language), mapping);
+    const tailored = restorePii(
+      renderTailoredSections(keepDurations(output, masked), analysis.language),
+      mapping,
+    );
     const matchedSkills = restoreAll(output.eslesen_beceriler);
     const warnings = [
       ...tailored.unknownPlaceholders.map((text) => ({ kind: 'placeholder' as const, text })),

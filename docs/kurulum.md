@@ -171,7 +171,7 @@ Tüm uçlar `/api` altındadır. Belirtilmedikçe oturum ister; durum değiştir
 
 ### Sunucu kayıtları ve saklama süreleri (ADR-0014)
 
-API kayıtları stdout'a değil, `api-logs` birimindeki günlük dosyalara yazılır (`api.<tarih>.<n>.log`); 30 günden eskileri kendiliğinden silinir. Bu yüzden `docker compose logs api` uygulama kayıtlarını göstermez. Okumak için:
+API kayıtları hem stdout'a hem `api-logs` birimindeki günlük dosyalara yazılır (`api.<tarih>.<n>.log`); 30 günden eskileri kendiliğinden silinir. Son kayıtlar için `docker compose logs api` yeterlidir (Docker en fazla 3 × 10 MB tutar). Kayıt dizini yazılamıyorsa API açılışta `kayıt dizini yazılamıyor` uyarısı verir ve yalnızca stdout'a yazar. Dosyaları okumak için:
 
 ```bash
 docker run --rm -v jobtrack_api-logs:/logs:ro alpine sh -c 'ls /logs && tail -n 50 /logs/api.*.log'

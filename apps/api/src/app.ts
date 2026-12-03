@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
@@ -9,7 +8,8 @@ import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { deriveKey } from './lib/crypto.js';
 import { AppError, toLoggableError } from './lib/errors.js';
-import { createSmtpMailer, type Mailer } from './lib/mailer.js';
+import { logDirProblem, logTransport } from './lib/log-transport.js';
+import { createSmtpMailer, logSendFailures, type Mailer } from './lib/mailer.js';
 import { createPwnedChecker, type PwnedChecker } from './lib/password.js';
 import { accountRoutes, vitalsRoutes } from './modules/account/account.routes.js';
 import { AccountService } from './modules/account/account.service.js';
@@ -54,8 +54,6 @@ const KNOWN_STATUS_ERRORS = new Map([
   [429, { error: 'Çok fazla istek. Lütfen biraz sonra tekrar deneyin.', code: 'rate_limited' }],
 ]);
 
-/** ADR-0014: sunucu kayıtlarının saklama süresi (gün). */
-const LOG_RETENTION_DAYS = 30;
 export interface AppDeps {
   db: Db;
   /** Testlerde HIBP yerine sahte denetleyici verilir. */
@@ -74,6 +72,9 @@ export interface AppDeps {
 }
 
 export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
+  // ADR-0014: dizin yazılamıyorsa dosya hedefi kurulmaz (worker sessizce düşerdi); stdout kalır.
+  const logDirError = config.LOG_DIR && !deps.logStream ? logDirProblem(config.LOG_DIR) : null;
+  const fileLogging = !deps.logStream && !logDirError ? config.LOG_DIR : undefined;
   const app = Fastify({
     bodyLimit: BODY_LIMIT_BYTES,
     // İz ID'si sunucuda üretilir; istemcinin gönderdiği başlığa güvenilmez.
@@ -104,25 +105,17 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
       },
       ...(deps.logStream
         ? { stream: deps.logStream }
-        : config.LOG_DIR
-          ? {
-              // ADR-0014: günlük dosya; o gün + önceki 29 gün tutulur, eskisi kendiliğinden silinir.
-              transport: {
-                // pnpm'de pino hedefi fastify'ın konumundan arar; yol buradan çözülür.
-                target: createRequire(import.meta.url).resolve('pino-roll'),
-                options: {
-                  file: `${config.LOG_DIR}/api`,
-                  frequency: 'daily',
-                  dateFormat: 'yyyy-MM-dd',
-                  extension: '.log',
-                  limit: { count: LOG_RETENTION_DAYS - 1 },
-                  mkdir: true,
-                },
-              },
-            }
+        : fileLogging
+          ? { transport: logTransport(fileLogging, config.LOG_LEVEL) }
           : {}),
     },
   });
+  if (logDirError) {
+    app.log.warn(
+      { logDir: config.LOG_DIR, code: logDirError },
+      "kayıt dizini yazılamıyor; kayıtlar yalnızca stdout'a yazılıyor (ADR-0014)",
+    );
+  }
 
   // Kimlik ve CSRF bilgisi içeren yanıtlar hiçbir önbellekte tutulmaz (ASVS 14.3).
   app.addHook('onSend', async (_request, reply, payload) => {
@@ -136,16 +129,18 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
   const registrationCookieName = config.COOKIE_SECURE
     ? '__Host-registration'
     : 'jobtrack_registration';
-  const mailer =
+  const mailer = logSendFailures(
     deps.mailer ??
-    createSmtpMailer({
-      host: config.SMTP_HOST ?? 'localhost',
-      port: config.SMTP_PORT,
-      secure: config.SMTP_SECURE,
-      user: config.SMTP_USER,
-      password: config.SMTP_PASSWORD,
-      from: config.MAIL_FROM,
-    });
+      createSmtpMailer({
+        host: config.SMTP_HOST ?? 'localhost',
+        port: config.SMTP_PORT,
+        secure: config.SMTP_SECURE,
+        user: config.SMTP_USER,
+        password: config.SMTP_PASSWORD,
+        from: config.MAIL_FROM,
+      }),
+    app.log,
+  );
   const authService = new AuthService({
     db: deps.db,
     adminEmails: config.ADMIN_EMAILS,

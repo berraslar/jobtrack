@@ -83,6 +83,32 @@ const HEADINGS = {
 /** PDF'ten kalan madde işaretleri ("•", "▪", "-") model metnine sızarsa temizlenir. */
 const bullet = (text: string) => `- ${text.replace(/^[\s•▪·◦*-]+/u, '').trim()}`;
 
+/** Tarihin hemen ardından gelen süre: " (1 ay)", ", 2 ay", " · 6 months". Sabit, sınırlı desen. */
+const TRAILING_DURATION =
+  /^[\s,·|–(-]{1,4}\d{1,2}(?:[.,]\d)?\+?\s?(?:yıl|yil|ay|hafta|years?|yrs?|months?|mos?|weeks?)\)?(?!\p{L})/iu;
+
+/**
+ * Model bir tarihi Ana CV'deki süresi olmadan yazdıysa (Ana CV "Ağustos 2025 (1 ay)", model
+ * "Ağustos 2025") süre Ana CV'deki hâliyle birebir geri eklenir. Maskeli metinler karşılaştırılır.
+ */
+export function keepDurations(output: TailorOutput, maskedMaster: string): TailorOutput {
+  const deneyim = output.deneyim.map((role) => {
+    const date = role.tarih.trim();
+    if (
+      !date ||
+      /\d\s?(?:yıl|yil|ay|hafta|years?|yrs?|months?|mos?|weeks?)(?![\p{L}])/iu.test(date)
+    ) {
+      return role;
+    }
+    for (let at = maskedMaster.indexOf(date); at !== -1; at = maskedMaster.indexOf(date, at + 1)) {
+      const duration = TRAILING_DURATION.exec(maskedMaster.slice(at + date.length))?.[0];
+      if (duration) return { ...role, tarih: `${date}${duration.trimEnd()}` };
+    }
+    return role;
+  });
+  return { ...output, deneyim };
+}
+
 /** Modelin yazdığı bölümler (maskeli yer tutucularla); kişisel bilgiler sonra geri yerleştirilir. */
 export function renderTailoredSections(
   output: TailorOutput,

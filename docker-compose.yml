@@ -59,7 +59,7 @@ services:
     environment:
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      # ADR-0014: kayıtlar günlük dosyalarda, 30 gün; `docker compose logs api` uygulama kaydı göstermez.
+      # ADR-0014: kayıtlar hem stdout'a (`docker compose logs api`) hem günlük dosyalara (30 gün) yazılır.
       LOG_DIR: /var/log/jobtrack
       DATABASE_URL: postgres://jobtrack_app:${APP_DB_PASSWORD}@db:5432/jobtrack
       APP_ORIGIN: ${APP_ORIGIN:?}
@@ -89,6 +89,12 @@ services:
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     volumes:
       - api-logs:/var/log/jobtrack
+    # ADR-0014: stdout kopyası kalıcı arşiv değildir; Docker en fazla 3 × 10 MB tutar.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -203,14 +203,26 @@ describe('sunucu kayıtları günlük dosyalara yazılır (ADR-0014)', () => {
       // Kayıt ayrı bir işçi iş parçacığında yazılır.
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp ile açılan geçici dizin
       const list = () => readdir(dir);
-      await vi.waitFor(async () => {
-        expect(await list()).toHaveLength(1);
-      });
+      // Yük altında işçinin dosyayı açıp yazması 1 sn'yi aşabilir.
+      await vi.waitFor(
+        async () => {
+          expect(await list()).toHaveLength(1);
+        },
+        { timeout: 10_000 },
+      );
       const files = await list();
       expect(files).toEqual([expect.stringMatching(/^api\.\d{4}-\d{2}-\d{2}\.1\.log$/)]);
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp ile açılan geçici dizin
-      const text = await readFile(join(dir, files[0] ?? ''), 'utf8');
-      expect(text).toContain('"url":"/api/health"');
+      const read = () => readFile(join(dir, files[0] ?? ''), 'utf8');
+      await vi.waitFor(
+        async () => {
+          expect(await read()).toContain('"url":"/api/health"');
+        },
+        {
+          timeout: 10_000,
+        },
+      );
+      const text = await read();
       expect(text).not.toContain('gizli-arama');
     } finally {
       await rm(dir, { recursive: true, force: true });

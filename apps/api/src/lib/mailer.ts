@@ -45,6 +45,44 @@ export function createSmtpMailer(config: SmtpConfig): Mailer {
   };
 }
 
+/** Logda alıcıyı tanınmaz kılar: `b***@gmail.com` (A09). */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  return at < 1 ? '***' : `${email[0]}***${email.slice(at)}`;
+}
+
+/**
+ * Gönderim hatası loga yazılır; kod satırı transaction'la geri alındığından tek iz budur (A09).
+ * Nodemailer'ın hata mesajı alıcı adresini ve sunucu yanıtını içerebilir: yalnızca kodlar
+ * loglanır ve dışarı mesajsız bir hata atılır. İçerik (doğrulama kodu) hiç loglanmaz.
+ */
+export function logSendFailures(
+  mailer: Mailer,
+  log: { error: (obj: object, msg: string) => void },
+): Mailer {
+  return {
+    async send(message) {
+      try {
+        await mailer.send(message);
+      } catch (err) {
+        const { code, responseCode, command } = (err ?? {}) as Record<string, unknown>;
+        log.error(
+          {
+            to: maskEmail(message.to),
+            code: typeof code === 'string' ? code : undefined,
+            responseCode: typeof responseCode === 'number' ? responseCode : undefined,
+            command: typeof command === 'string' ? command.split(' ', 1)[0] : undefined,
+          },
+          'e-posta gönderilemedi',
+        );
+        // Nedeni bilerek eklenmez: mesajı alıcı adresi içerebilir (A09).
+        // eslint-disable-next-line preserve-caught-error
+        throw new Error('E-posta gönderilemedi');
+      }
+    },
+  };
+}
+
 export type EmailCodePurpose = 'login' | 'register' | 'account_delete';
 
 const TEXT: Record<Locale, Record<EmailCodePurpose, { subject: string; intro: string }>> = {
